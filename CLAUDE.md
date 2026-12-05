@@ -92,6 +92,12 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
   NumPy port `humanoid_rl/unitree/`, parity 8.2e-7): held-out gate (docs/walk_policy_thresholds.yaml, f40e95b) **FAIL**
   on G1+: arms still 0/50 falls but leg gate changes 96 % of targets, no stop, stand drift 3.4 m; arms moving 105/125 falls
   (INC-0072 kinematic leg caps rate-limit the policy; INC-0073 compliant G1+ upper body vs Unitree's rigid torso).
+  walk_heldout.yaml is SPENT (used by S0). (a) v4a on the spent set, leg profile rl_walk_policy_legs: stable (falls
+  0/50, 1/125, 0/100; clamp ~1 %) but tracking FAIL (no sidestep: left +0.003 / right 0.000 m/s; fwd 0.16 for 0.3; backward
+  keeps going after stop); also under-walks on its own model in CPU MuJoCo (backend gap vs runner not separated).
+  Leg caps for the walking policy: safety.yaml `rl_walk_policy_legs` = G1+ URDF actuator limits (INC-0074); kinematic
+  `legs` caps unchanged. S3 built (host tests only, no ROS run): `humanoid_safety/walk_policy_gate.py` + safety-node wiring
+  (flag rl_walk_policy: walk intent -> cmd_vel, wz 0, stop wins + latched; policy leg targets never cut off except a fall).
   Target path S0 -> S3 -> S4 -> S6 (S5 optional; S2 Vast only with the user's OK). S4 caption: "physics in MuJoCo, Gazebo as viewer".
 
 ## Status (2026-11-29; details and sources in README "Results") — inherited from humanoid

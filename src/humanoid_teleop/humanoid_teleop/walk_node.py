@@ -27,8 +27,9 @@ class WalkNode(Node):
     def __init__(self):
         super().__init__("walk_node")
         from humanoid_common.flags import load_flags
-        if not load_flags().get("camera_walk_kinematic"):
-            raise SystemExit("camera_walk_kinematic flag is off (config/features.yaml / HUMANOID_FLAGS)")
+        fl = load_flags()
+        if not (fl.get("camera_walk_kinematic") or fl.get("rl_walk_policy")):   # kinematic MVP or physics walking (S3)
+            raise SystemExit("camera_walk_kinematic and rl_walk_policy flags are off (config/features.yaml / HUMANOID_FLAGS)")
         self.declare_parameter("walk_config", "")
         self.declare_parameter("rate_hz", 50.0)
         self.intent = WalkIntent(load_walk_config(self.get_parameter("walk_config").value or None))

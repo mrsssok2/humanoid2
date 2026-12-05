@@ -19,6 +19,7 @@ dance_mode: false           # beat tracking -> motion
 rl_balance_policy: false   # RL phase 2: physics-based G1+ balance / motion-tracking policy (gravity on) instead of the kinematic base; PREP ONLY (docs/rl_phase2_plan.md)
 rl_live_walk_xy: false     # version A: the policy takes the operator's walking xy from /humanoid/base/raw (teleop foot lock on the raw legs); off = turning / height only
 rl_dryrun_record_landmarks: false  # webcam dry run: record the landmark stream (BODY DATA) to rl_runs/ (git-ignored, never committed); LANDMARKS=1 sets it per run
+rl_walk_policy: false     # humanoid2: PHYSICS walking policy; webcam walk intent -> safety node (walk caps, wz 0, stop wins) -> /humanoid/base/cmd_vel -> policy -> leg targets -> safety node (rl_walk_policy_legs) -> physics. NO policy passes the gate yet (S0 FAIL, v4a FAIL)
 rl_stage2_live: false      # Gazebo integration version A: stage-2 policy live, MuJoCo physics (stock G1), Gazebo display only, G1+ neck kinematic; NOT RUN yet (docs/gazebo_policy_plan.md)
 prosthetic_hand_link: false # mirror finger curls to the real 3D-printed hand
 web_ui: false              # local web dashboard (token in the URL): state, stick figure, chat to command mode, teach list, STOP -> /humanoid/stop (scripts/web_ui.sh)

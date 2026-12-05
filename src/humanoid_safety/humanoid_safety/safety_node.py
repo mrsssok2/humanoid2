@@ -169,6 +169,24 @@ class SafetyNode(Node):
             self.caption_pub = self.create_publisher(String, DISPLAY_CAPTION, LATCHED)
             self.caption_pub.publish(String(data=CAPTION))
             self.get_logger().info("RL gate on (stage-2 policy -> MuJoCo sim; version A)")
+        # physics walking policy (flag rl_walk_policy; humanoid2 S3): cmd_vel to the policy, its leg targets back here
+        self.wp = bool(load_flags().get("rl_walk_policy", False))
+        self.wp_target, self.wp_target_t, self.wp_req_t, self.wp_measured = None, None, None, {}
+        self.wp_fallen, self.wp_counts = False, Counter()
+        if self.wp:
+            if self.rl:
+                raise RuntimeError("rl_walk_policy and rl_stage2_live are exclusive")
+            from humanoid_safety.walk_policy_gate import (CMD_VEL, WALK_POLICY_ACTUATOR, WALK_POLICY_SIM_JOINTS,
+                                                          WALK_POLICY_STATUS, WALK_POLICY_TARGET, WalkPolicyGate)
+            self.wp_gate = WalkPolicyGate(load_safety_config(g("safety_config")), URDFModel(G1PL_URDF), g("rate_hz"))
+            self.wp_cmd_pub = self.base_pub if self.walk else self.create_publisher(TwistStamped, CMD_VEL, 10)
+            if not self.walk:
+                self.create_subscription(TwistStamped, "/humanoid/walk/intent", self._on_walk, 10)
+            self.wp_pub = self.create_publisher(JointState, WALK_POLICY_ACTUATOR, 10)
+            self.create_subscription(JointState, WALK_POLICY_TARGET, self._on_wp_target, 5)
+            self.create_subscription(JointState, WALK_POLICY_SIM_JOINTS, self._on_wp_js, 5)
+            self.create_subscription(String, WALK_POLICY_STATUS, self._on_wp_status, 5)
+            self.get_logger().info("walk-policy gate on (physics walking; leg caps = rl_walk_policy_legs, wz = 0)")
         self.create_timer(1.0 / g("rate_hz"), self._tick)
         self.create_timer(2.0, self._publish_stats)
         self.get_logger().info("safety node up: blocking all motion until a mode is set")
@@ -247,6 +265,44 @@ class SafetyNode(Node):
     def _on_walk(self, m):
         self.walk_req = (m.twist.linear.x, m.twist.linear.y, m.twist.angular.z)
         self.walk_req_t = self._now()           # receive time on our clock (the walk node may use another clock)
+        self.wp_req_t = time.monotonic()        # the walk-policy loop runs on the steady wall clock (as INC-0068)
+
+    # ------------------------------------------------------------------ physics walking policy (flag rl_walk_policy)
+    def _on_wp_target(self, m):
+        self.wp_target = {n: float(p) for n, p in zip(m.name, m.position)}
+        self.wp_target_t = time.monotonic()
+
+    def _on_wp_js(self, m):
+        for n, p in zip(m.name, m.position):
+            if n in LEG_JOINTS:
+                self.wp_measured[n] = float(p)
+
+    def _on_wp_status(self, m):
+        try:
+            self.wp_fallen = self.wp_fallen or bool(json.loads(m.data).get("fallen", False))
+        except (ValueError, AttributeError):
+            pass
+
+    def _wp_tick(self, stop=False):
+        if stop:
+            self.walk_req, self.wp_req_t = None, None
+        allowed = not self.stopped and self.mode == "camera" and self.walk_on
+        out = self.wp_gate.tick(time.monotonic(), stop=stop, allowed=allowed, walk_req=self.walk_req,
+                                walk_req_t=self.wp_req_t, leg_target=self.wp_target, leg_target_t=self.wp_target_t,
+                                measured=self.wp_measured, fallen=self.wp_fallen)
+        self.wp_counts[f"cmd_{out.cmd_status}"] += 1
+        msg = TwistStamped()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = "pelvis"
+        msg.twist.linear.x, msg.twist.linear.y, msg.twist.angular.z = out.cmd_vel
+        self.wp_cmd_pub.publish(msg)
+        if len(self.wp_measured) == len(LEG_JOINTS):          # no actuator command before the legs are measured
+            self.wp_counts[f"legs_{out.leg_status}"] += 1
+            js = JointState()
+            js.header.stamp = msg.header.stamp
+            js.name = list(LEG_JOINTS)
+            js.position = [float(out.legs[n]) for n in LEG_JOINTS]
+            self.wp_pub.publish(js)
 
     def _publish_base(self, v):
         if not self.walk:
@@ -408,6 +464,8 @@ class SafetyNode(Node):
         self._apply_stop()
         if self.rl:                                   # latch the RL gate's stop at once (stop always wins)
             self._rl_gate_step(stop=True)
+        if self.wp:                                   # walk policy: zero cmd_vel at once, latched until a new mode
+            self._wp_tick(stop=True)
 
     # ------------------------------------------------------------------ applied from the tick
     def _apply_stop(self):
@@ -514,7 +572,11 @@ class SafetyNode(Node):
         if self.rl:                                   # version A: the policy drives the MuJoCo robot; no kinematic outputs
             self._rl_tick(now, d)
             return
-        if self.walk:
+        if self.wp:                                   # physics walking: cmd_vel comes only from the walk-policy gate
+            if d.mode is not None and not d.stop:
+                self.wp_gate.clear_stop()             # a mode message in a LATER tick than the stop unlatches it
+            self._wp_tick(stop=d.stop)
+        elif self.walk:
             if d.stop:
                 self.walk_req, self.walk_req_t = None, None
             out = self.base_gate.step(self.walk_req, self.walk_req_t, now,
