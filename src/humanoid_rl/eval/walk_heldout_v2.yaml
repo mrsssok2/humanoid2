@@ -1,0 +1,31 @@
+# walk_heldout_v2.yaml -- held-out walking suite for S2 (independent author: coach chat, Claude on claude.ai).
+# Written 2026-12-05 without seeing the DEV set, the spent set's values, or any policy result.
+# Velocity rows: [t_start_s, vx m/s, vy m/s, wz rad/s]; robot frame, x forward, y left; wz always 0.0.
+# Scripted upper-body values are joint angles in radians, or lo / hi (that joint's safety limit).
+episode_s: 20.0
+walk_window_s: [4.0, 12.0]
+stop_at_s: 12.0
+hold_window_s: [14.0, 20.0]
+velocity:
+  stand:        [[0, 0.0, 0.0, 0.0]]
+  fwd_brisk:    [[0, 0.0, 0.0, 0.0], [2, 0.27, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  fwd_creep:    [[0, 0.0, 0.0, 0.0], [2, 0.08, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  back_mid:     [[0, 0.0, 0.0, 0.0], [2, -0.21, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  left_slow:    [[0, 0.0, 0.0, 0.0], [2, 0.0, 0.12, 0.0], [12, 0.0, 0.0, 0.0]]
+  right_full:   [[0, 0.0, 0.0, 0.0], [2, 0.0, -0.18, 0.0], [12, 0.0, 0.0, 0.0]]
+upper_body:
+  still: {kind: hold_default}
+  wander: {kind: random_goals, seeds: [5731, 5744, 5762], max_speed_fraction: 0.8}
+  wave_right:
+    kind: scripted
+    keys: [[0, {}], [3, {right_shoulder_roll_joint: -0.9, right_shoulder_pitch_joint: -1.3, right_elbow_joint: 0.4}], [5, {right_elbow_joint: 1.2}], [7, {right_elbow_joint: 0.4}], [9, {right_elbow_joint: 1.2}], [11, {}]]
+  twist_lean:
+    kind: scripted
+    keys: [[0, {}], [3.5, {waist_yaw_joint: 0.5, waist_pitch_joint: 0.25}], [7.5, {waist_yaw_joint: -0.5, neck_pitch_joint: hi}], [10.5, {}]]
+  arms_wide:
+    kind: scripted
+    keys: [[0, {}], [5, {left_shoulder_roll_joint: hi, right_shoulder_roll_joint: lo, left_wrist_yaw_joint: 0.6}], [13, {}]]
+seeds:
+  nominal_still: [5304, 5319, 5327, 5341, 5356, 5368, 5375, 5389, 5392]
+  nominal_moving: [5413, 5429, 5436, 5448, 5457]
+  randomised: [5502, 5518, 5523, 5539, 5547, 5561, 5574, 5586, 5598]
