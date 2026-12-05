@@ -11,13 +11,13 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
 ## Held-out set: walk_heldout_v2.yaml (independent author)
 - Format brief: `docs/walk_heldout_v2_brief.md`. Written and committed by the user's independent author; the tuner
   (Claude) has NOT opened it.
-- **sha256 pin: `128d87ff...fd50`** (as given by the user, 2026-12-05; full digest not given). Machine copy:
+- **sha256 pin: `128d87ff89f70178d1b1d4bba5de01e6d252707ca498be36c789fa9d0b55fd50`** (full digest from the user, 2026-12-05; file committed in d4c4b66). Machine copy:
   `src/humanoid_rl/eval/heldout_pins.yaml`.
 - Scoring (`scripts/walk_s0.py gate --set src/humanoid_rl/eval/walk_heldout_v2.yaml ...`) refuses unless the file's
   sha256 matches the pin, it is committed with no local changes, the run is complete (no `--limit`), and `--out` is a new
   file (one shot per candidate). The result json records the full digest (`set_sha256`).
-- Status 2026-12-05: the file is NOT on origin/master yet (`git log --all` shows no commit containing it); scoring
-  refuses until it is pulled.
+- Status 2026-12-05: committed by the independent author in d4c4b66 (origin/master); sha256 of the pulled file
+  verified equal to the pin (sha256sum only; content not opened).
 
 ## Score (after the box run)
     .venv-train/bin/python scripts/walk_s0.py gate --policy s2 --policy-json RUN/export_selected/policy.json \

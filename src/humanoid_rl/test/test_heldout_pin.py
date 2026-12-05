@@ -33,6 +33,6 @@ def test_check_refuses_changed_or_unpinned(tmp_path):
 def test_v2_pin_recorded_and_scoring_checks_it():
     import yaml
     pins = yaml.safe_load((ROOT / "src/humanoid_rl/eval/heldout_pins.yaml").read_text())
-    assert pins["walk_heldout_v2.yaml"]["sha256"].startswith("128d87ff") and pins["walk_heldout_v2.yaml"]["sha256"].endswith("fd50")
+    assert pins["walk_heldout_v2.yaml"]["sha256"] == "128d87ff89f70178d1b1d4bba5de01e6d252707ca498be36c789fa9d0b55fd50"   # full digest (user, d4c4b66)
     s = (ROOT / "scripts/walk_s0.py").read_text()
     assert "heldout_pin.check(" in s and "HELDOUT_PINNED" in s
