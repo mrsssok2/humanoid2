@@ -72,16 +72,17 @@ if [ ! -d "$RUN/s000" ]; then
 fi
 
 # 2. full run under the money stop (resumable: re-run this command)
-LEFT_S=$("$PY" - "$PRICE" "$CURRENCY" "$USD_INR" "$APPROVED_INR" "$T_START" <<'PY'
+LEFT_S=$("$PY" - "$PRICE" "$CURRENCY" "$USD_INR" "$APPROVED_INR" "$T_START" "$CAP_INR" "$SPENT_INR" <<'PY'
 import sys, time
 price, cur, usd_inr, approved, t0 = float(sys.argv[1]), sys.argv[2].upper(), float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
+approved = min(approved, float(sys.argv[6]) - float(sys.argv[7]))   # never past what is left of the shared cap
 inr_h = price * (usd_inr if cur == "USD" else 1.0)
 reserve_h = 0.35          # selection in CPU MuJoCo + packing + setup before this script: kept out of the training time
 left = (approved / inr_h - reserve_h) * 3600 - (time.time() - t0)
 print(max(0, int(left)))
 PY
 )
-echo "money stop: training ends after at most $LEFT_S s (Rs $APPROVED_INR approval at $PRICE $CURRENCY/h)"
+echo "money stop: training ends after at most $LEFT_S s (min(Rs $APPROVED_INR approval, Rs $CAP_INR - $SPENT_INR shared) at $PRICE $CURRENCY/h)"
 [ "$LEFT_S" -gt 600 ] || { echo ">>> less than 10 min of budget left: not training <<<"; exit 1; }
 timeout --signal=INT --kill-after=120 "$LEFT_S" "$PY" "$WORK/scripts/rl_train_stage1.py" --ckpt-dir "$RUN" --env G1PlusWalk \
   --variant w1 --timesteps "${TARGET%.*}" --num-envs "$NENV" --num-evals 20 2>&1 | tee -a "$RUN/train.log" \

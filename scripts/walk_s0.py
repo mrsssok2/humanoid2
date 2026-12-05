@@ -53,6 +53,7 @@ def harness(record=False):
 
 POLICY = "unitree"
 OPTS = {}
+HELDOUT_PINNED = ("walk_heldout_v2.yaml",)          # pins: src/humanoid_rl/eval/heldout_pins.yaml
 
 
 def _adapter():
@@ -99,6 +100,19 @@ def main():
     global POLICY
     POLICY = a.policy
     OPTS.update(policy_json=a.policy_json, defaults=a.defaults, model=a.model, set=a.set)
+    set_sha = None
+    if a.cmd == "gate" and a.set and Path(a.set).name in HELDOUT_PINNED:
+        # held-out set: bytes must match the pin, committed + clean; no smoke runs; one shot per output file
+        from humanoid_rl import heldout_pin
+        try:
+            set_sha = heldout_pin.check(a.set)
+        except heldout_pin.HeldoutPinError as e:
+            sys.exit(f"REFUSED: {e}")
+        if a.limit:
+            sys.exit("REFUSED: no smoke / partial runs on a held-out set")
+        if not a.out or Path(a.out).exists():
+            sys.exit("REFUSED: held-out scoring needs a NEW --out file (one shot per candidate)")
+        print(f"held-out set {Path(a.set).name}: sha256 pin OK ({set_sha[:8]}...{set_sha[-4:]})")
     OUT.mkdir(parents=True, exist_ok=True)
     if a.cmd == "harness":
         out, _ = harness()
@@ -132,7 +146,7 @@ def main():
         with ProcessPoolExecutor(a.jobs, initializer=_set_policy, initargs=(a.policy, dict(OPTS))) as ex:
             results = list(ex.map(_one, cs, chunksize=1))
         checks, ok = S.verdict(results, Th)
-        out = dict(policy=a.policy, policy_json=a.policy_json, model=a.model, set=a.set or "walk_heldout.yaml",
+        out = dict(policy=a.policy, policy_json=a.policy_json, model=a.model, set=a.set or "walk_heldout.yaml", set_sha256=set_sha,
                    rank_key=list(S.rank_key(checks)), set_status=(("SPENT S0 set (walk_heldout.yaml; seen in S0)" if a.policy != "unitree"
                                 else "held-out (first use, S0)") if not a.set else Path(a.set).name), leg_profile="rl_walk_policy_legs (URDF caps)" if a.policy != "unitree"
                    else "legs (kinematic caps)", smoke=bool(a.limit), episodes=len(results), wall_s=round(time.time() - t0, 1), checks=checks,

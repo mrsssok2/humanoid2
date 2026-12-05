@@ -11,6 +11,7 @@ def test_box_script_cost_stops():
     s = (ROOT / "scripts/cloud_run_walk.sh").read_text()
     assert "APPROVED_INR=300" in s and '-le 300 ]' in s                      # S2 approval, not raisable by a flag
     assert s.count("cloud_cost.py") == 2 and '--cap-inr "$APPROVED_INR"' in s and '--spent-inr "$SPENT_INR"' in s
+    assert "approved = min(approved, float(sys.argv[6]) - float(sys.argv[7]))" in s     # money stop <= shared cap left
     assert "[y/N]" in s and "timeout --signal=INT" in s                       # asks, then a money stop
     assert "walk_heldout_v2" not in s.split("\n# 3.")[1]                       # the held-out suite never runs on the box
     assert "walk_dev.yaml" in (ROOT / "scripts/walk_select.py").read_text()

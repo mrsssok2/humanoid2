@@ -1,0 +1,5 @@
+# sha256 pins of held-out sets, recorded from the USER's message (the file is never opened by the tuner).
+# A pin is either the full 64-hex digest or "PREFIX...SUFFIX" as given; scoring refuses on any mismatch.
+walk_heldout_v2.yaml:
+  sha256: "128d87ff...fd50"
+  recorded: "2026-12-05, user message ('committed and pushed'); full digest not given"
