@@ -165,7 +165,7 @@ def test_cloud_scripts_fit_a_jupyter_container_without_sudo():
     run = (ROOT / "scripts/cloud_run_stage1.sh").read_text()
     for s in (setup, run):                                    # same persistent-base rule in both
         assert '[ -d /home/jovyan ] && [ -w /home/jovyan ]; then BASE=/home/jovyan; else BASE=$HOME' in s
-        assert "WORK=${WORK:-$BASE/humanoid}" in s and "VENV=${VENV:-$BASE/humanoid-venv}" in s
+        assert "WORK=${WORK:-$BASE/humanoid2}" in s and "VENV=${VENV:-$BASE/humanoid2-venv}" in s   # humanoid2 box dirs
         assert "$HOME/runs" not in s and "$HOME/humanoid" not in s
     assert "RUN=$BASE/runs/stage1_$VARIANT" in run and '. "$VENV/humanoid_env.sh"' in run
     # no sudo prompt, ever: apt only as root or with passwordless sudo
