@@ -85,11 +85,11 @@ gazebo_viewer:
 # ---- S2 addendum, 2026-12-05 (user decision), committed BEFORE any S2 training run or S2 score ----------------------
 # Every number above applies UNCHANGED. What differs for S2 candidates:
 s2:
-  model: humanoid_rl.walkmodel (G1+ walk model = the S2 training model = the S4 physics), plain CPU MuJoCo, 2 ms, 50 Hz
-         policy; NOT g1_plus.xml (URDF-mesh collisions, used for S0 / v4a). Reason: the gate must run the physics S4 runs.
-  set: src/humanoid_rl/eval/walk_heldout_v2.yaml (independent author, committed before the S2 score; one shot per
-       candidate; never on the training box)
-  selection: on the box, walk_dev.yaml (DEV, tunable) in CPU MuJoCo, last 5 checkpoints, rank (failed checks, falls,
-             sum value / limit); the selected export is the ONE candidate scored on walk_heldout_v2
-  leg_profile: safety.yaml rl_walk_policy_legs (INC-0074), positions = tightened legs limits
-  harness_check / parity: not applicable (our own policy and runtime)
+  model: "humanoid_rl.walkmodel (G1+ walk model = the S2 training model = the S4 physics), plain CPU MuJoCo, 2 ms, 50 Hz
+    policy; NOT g1_plus.xml (URDF-mesh collisions, used for S0 / v4a). Reason: the gate must run the physics S4 runs."
+  set: "src/humanoid_rl/eval/walk_heldout_v2.yaml (independent author, committed before the S2 score; one shot per
+    candidate; never on the training box)"
+  selection: "on the box, walk_dev.yaml (DEV, tunable) in CPU MuJoCo, last 5 checkpoints, rank (failed checks, falls,
+    sum value / limit); the selected export is the ONE candidate scored on walk_heldout_v2"
+  leg_profile: "safety.yaml rl_walk_policy_legs (INC-0074), positions = tightened legs limits"
+  harness_check_and_parity: "not applicable (our own policy and runtime)"
