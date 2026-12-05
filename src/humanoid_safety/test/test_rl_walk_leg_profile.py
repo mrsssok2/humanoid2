@@ -53,7 +53,8 @@ def test_profile_gate_uses_profile_caps_and_tight_positions():
 def test_profile_used_only_by_rl_walk_policy_path():
     allowed = {"src/humanoid_safety/humanoid_safety/config.py", "src/humanoid_safety/humanoid_safety/leg_gate.py",
                "src/humanoid_rl/humanoid_rl/unitree/s0_eval.py", "src/humanoid_rl/humanoid_rl/walk_policy/gate_eval.py",
-               "src/humanoid_safety/humanoid_safety/walk_policy_gate.py"}
+               "src/humanoid_safety/humanoid_safety/walk_policy_gate.py",
+               "src/humanoid_rl/humanoid_rl/train/g1plus_walk_env.py"}   # S2: the walk policy trains against these caps
     for p in ROOT.glob("src/*/*/**/*.py"):
         rel = str(p.relative_to(ROOT))
         if "/test/" in rel:
