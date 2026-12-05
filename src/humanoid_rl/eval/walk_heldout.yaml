@@ -1,3 +1,7 @@
+# SPENT 2026-12-05: every episode of this set was run and its results seen in S0 (Unitree motion.pt on G1+, commits
+# 37c3119 / 717aa96, docs/results/data/walk_s0/gate.json). It is no longer blind. Later runs on it (e.g. v4a, user decision
+# 2026-12-05: 'same gate') are reported as 'on the spent S0 set', never as a held-out pass. A final verdict needs a fresh
+# held-out set committed before that run.
 # HELD-OUT walking set for humanoid2 (webcam-driven physics walking), committed 2026-12-05 BEFORE any walking-policy
 # run (Unitree's pretrained motion.pt, our stage-1 v4a, or any new training). Thresholds: docs/walk_policy_thresholds.yaml.
 # Never train or tune on anything listed here. Seeds 3000..3999 are reserved for this set (never used before in this
