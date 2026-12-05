@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import os
 import sys
 import time
@@ -143,7 +144,15 @@ def main():
         if a.limit:
             cs = cs[:a.limit]
         t0 = time.time()
-        with ProcessPoolExecutor(a.jobs, initializer=_set_policy, initargs=(a.policy, dict(OPTS))) as ex:
+        # INC-0076: every worker imports JAX (walk model) + OpenBLAS, ~2 threads per CPU each; x 47 workers on a 48-CPU
+        # box -> pthread_create EAGAIN -> BrokenProcessPool. Spawned workers (no inherited thread state) with 1 thread
+        # each; the env is set before any worker imports numpy / jax.
+        for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+            os.environ[k] = "1"
+        os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "") +
+                                   " --xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1").strip()
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(a.jobs, mp_context=ctx, initializer=_set_policy, initargs=(a.policy, dict(OPTS))) as ex:
             results = list(ex.map(_one, cs, chunksize=1))
         checks, ok = S.verdict(results, Th)
         out = dict(policy=a.policy, policy_json=a.policy_json, model=a.model, set=a.set or "walk_heldout.yaml", set_sha256=set_sha,
