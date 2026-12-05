@@ -259,18 +259,25 @@ class V4aAdapter:
         return np.tanh(h)
 
     def reset(self, rob, data):
-        self.last = np.zeros(12)
+        self.last = np.zeros(12)                              # a[k-1]
+        self.last2 = np.zeros(12)                             # a[k-2]: what the env's obs carries (INC-0077)
+        self.prev_phase_obs = None                            # the phase the previous call saw (the env's obs lags one)
         self.prev_still = True
         self.clock = self._PhaseClock(up.CTRL_DT, self.gait_freq, freeze_at_zero_cmd=True)
         t0, _ = self.act(rob, data, np.zeros(3), 0.0)        # Playground: the first action comes from the reset state
         return t0
 
     def act(self, rob, data, cmd, t):
+        # INC-0077: Playground's step() builds obs_{k+1} BEFORE advancing the phase and BEFORE last_act <- a_k, so the
+        # obs the policy sees at call k holds a[k-2] and the phase of call k-1 (measured in the S2 env: exact)
+        cur = self.clock.obs()
+        ph = cur if self.prev_phase_obs is None else self.prev_phase_obs
+        self.prev_phase_obs = cur
         lin, gyr, grav = rob.imu(data)
         obs = np.concatenate([lin, gyr, grav, cmd, rob.q(data, self.joints) - self.default, rob.qd(data, self.joints),
-                              self.last, self.clock.obs()])
+                              self.last2, ph])
         a = self._mlp(obs)
-        self.last = a
+        self.last2, self.last = self.last, a
         self.clock.advance(cmd)
         still = float(np.linalg.norm(cmd)) < 0.01
         if self.phase_restart and self.prev_still and not still:
