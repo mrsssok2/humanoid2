@@ -374,6 +374,16 @@ class G1LegsJoystick(g1j.Joystick):
         r["leg_speed_cap"] = jp.mean(1.0 - jp.exp(-ex / float(self._v7["leg_speed_sigma"])))
         r["path_track"] = jp.exp(-jp.sum(jp.square(data.qpos[0:2] - info["path_ref"]))
                                  / float(self._v7["path_sigma"]) ** 2)
+        if "walk_reward" in self._config:                 # humanoid2 S2 w2+ (INC-0079); absent in every older variant
+            wr = self._config.walk_reward
+            c = info["command"][:2]
+            width = jp.maximum(float(wr["lin_width_k"]) * jp.linalg.norm(c), float(wr["lin_width_floor"]))
+            r_lin = jp.exp(-jp.sum(jp.square(c - v)) / jp.square(width))   # statue under |cmd|: exp(-1/k^2)
+            r["tracking_lin_vel"] = r_lin
+            if wr["gate_yaw_by_lin"]:                     # yaw / heading pay only while the move command is tracked
+                g = jp.where(still, 1.0, r_lin)
+                for k in ("tracking_ang_vel", "tracking_heading", "tracking_ang_vel_hard"):
+                    r[k] = r[k] * g
         return r
 
     # ------------------------------------------------------------------ leg-only regularisers

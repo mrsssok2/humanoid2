@@ -13,7 +13,7 @@
 # >= 8 CPU cores (selection runs in CPU MuJoCo), >= 40 GB disk, Ubuntu 22.04/24.04, internet. No secrets needed.
 set -uo pipefail
 T_START=$(date +%s)
-PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
+VARIANT=w2 INIT_FROM="" PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --price-per-h) PRICE=$2; shift 2 ;;
@@ -23,6 +23,8 @@ while [ $# -gt 0 ]; do
     --approved-inr) APPROVED_INR=$2; shift 2 ;;
     --target-steps) TARGET=$2; shift 2 ;;
     --num-envs) NENV=$2; shift 2 ;;
+    --variant) VARIANT=$2; shift 2 ;;
+    --init-from) INIT_FROM=$2; shift 2 ;;
     --yes) YES=1; shift ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
@@ -42,8 +44,8 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 . "$VENV/humanoid_env.sh" 2>/dev/null || true
 PY="$VENV/bin/python"
-"$PY" "$WORK/scripts/cloud_preflight.py" w1 || { echo ">>> PRE-FLIGHT FAILED (driver / GPU physics): DESTROY the instance <<<"; exit 2; }
-RUN=$BASE/runs/s2_w1 SPEED=$BASE/runs/s2_w1_speedtest
+"$PY" "$WORK/scripts/cloud_preflight.py" "$VARIANT" || { echo ">>> PRE-FLIGHT FAILED (driver / GPU physics): DESTROY the instance <<<"; exit 2; }
+RUN=$BASE/runs/s2_$VARIANT SPEED=$BASE/runs/s2_${VARIANT}_speedtest
 mkdir -p "$RUN" "$SPEED"
 git -C "$WORK" rev-parse HEAD 2>/dev/null | tee "$RUN/repo_commit.txt" || cat "$WORK/REPO_FROM_TARBALL" > "$RUN/repo_commit.txt"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader | tee "$RUN/gpu.txt"
@@ -53,7 +55,7 @@ nproc | tee "$RUN/cpus.txt"
 if [ ! -d "$RUN/s000" ]; then
   echo "== speed test: ~3M steps at $NENV envs (plus JIT compile) =="
   rm -rf "$SPEED"/s0* "$SPEED/progress.jsonl" "$SPEED/DONE"
-  timeout 1500 "$PY" "$WORK/scripts/rl_train_stage1.py" --ckpt-dir "$SPEED" --env G1PlusWalk --variant w1 --smoke \
+  timeout 1500 "$PY" "$WORK/scripts/rl_train_stage1.py" --ckpt-dir "$SPEED" --env G1PlusWalk --variant "$VARIANT" --smoke \
     --timesteps 3000000 --num-envs "$NENV" 2>&1 | tee "$SPEED/train.log" | grep -E "^\{.step|Error" | cut -c1-120
   "$PY" "$WORK/scripts/rl_estimate.py" "$SPEED" --target "$TARGET" > "$SPEED/estimate.json" \
     || { echo ">>> speed test failed: see $SPEED/train.log; DESTROY the instance <<<"; exit 1; }
@@ -85,7 +87,7 @@ PY
 echo "money stop: training ends after at most $LEFT_S s (min(Rs $APPROVED_INR approval, Rs $CAP_INR - $SPENT_INR shared) at $PRICE $CURRENCY/h)"
 [ "$LEFT_S" -gt 600 ] || { echo ">>> less than 10 min of budget left: not training <<<"; exit 1; }
 timeout --signal=INT --kill-after=120 "$LEFT_S" "$PY" "$WORK/scripts/rl_train_stage1.py" --ckpt-dir "$RUN" --env G1PlusWalk \
-  --variant w1 --timesteps "${TARGET%.*}" --num-envs "$NENV" --num-evals 20 2>&1 | tee -a "$RUN/train.log" \
+  --variant "$VARIANT" ${INIT_FROM:+--init-from "$INIT_FROM"} --timesteps "${TARGET%.*}" --num-envs "$NENV" --num-evals 20 2>&1 | tee -a "$RUN/train.log" \
   | grep -E "^\{.step|exported|Error" | cut -c1-120
 [ -f "$RUN/DONE" ] || echo ">>> training stopped before the target (money stop or error): selecting from the checkpoints saved <<<"
 

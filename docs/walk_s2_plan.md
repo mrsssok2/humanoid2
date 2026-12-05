@@ -31,3 +31,23 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
 - Root cause (INC-0078): the policy is a stand-still policy that does not walk even in its own MJX training env;
   CPU MuJoCo reproduces MJX (same solver settings, closed loop <= 0.007 rad). Why training converged there: open.
 - walk_heldout_v2.yaml stays UNUSED (one shot). No retrain without the user's OK.
+
+## CPU diagnosis (2026-12-05, no cloud): INC-0079 and the w2 reward
+- Zero action (CPU, exact keyframe, 20 s): stock G1 tips over at 1.252 s, G1+ at 1.266 s; CoM ahead of the feet
+  0.0365 vs 0.0368 m, CoM height 0.667 vs 0.684 m, 33.3 vs 35.3 kg, same kp. G1+ is not the problem.
+- Terminations (S2 policy, training-like, 32 x 20 s): 32/32, all foot-foot contact = real stumbles (tilt 21-54 deg).
+- Reward audit (same model: stock G1, v4a samples, MJX CPU, 8 s, return incl. termination; test_s2_reward_audit.py):
+
+  | command    | w1 walk | w1 statue | w1 fall | w2 walk | w2 statue | w2 fall |
+  |------------|---------|-----------|---------|---------|-----------|---------|
+  | fwd 0.3    | 23.72   | 21.49     | -0.89   | 16.23   | 3.18      | -3.20   |
+  | fwd 0.15   | 24.49   | 23.99     | -0.80   | 9.94    | 3.20      | -3.01   |
+  | back -0.25 | 23.60   | 23.07     | -1.17   | 11.38   | 4.03      | -3.49   |
+  | left 0.2   | 24.26   | 23.62     | -0.75   | 12.43   | 3.48      | -3.13   |
+  | zero       | step 2.33 | 16.60   | -5.04   | step -2.84 | 13.82  | -5.60   |
+
+  w1 FAILS (statue 91-98 % of walking); w2 PASSES (walk 2.8-5.1x statue, statue wins only at zero command).
+- w2 = w1 + lin tracking width max(0.5 |v_cmd|, 0.05) (a statue earns exp(-4) under any move command) + yaw/heading
+  terms multiplied by the lin tracking reward under a move command. Not changed: feet_phase still pays a statue ~0.47.
+- NOT explained by the reward: the falls (median ~1.3 s from training resets). Untested hypothesis: from-scratch
+  training at full difficulty (v4a itself = warm-start chain v1 -> v2 -> v3 -> v4a).

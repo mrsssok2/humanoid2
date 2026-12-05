@@ -91,7 +91,7 @@ def main():
                     help="G1PlusWalk = humanoid2 S2: G1+ walk model, variant w1 (train/g1plus_walk_env.py)")
     ap.add_argument("--cpu-tiny", action="store_true", help="toy run on CPU: pipeline check only, no learning claimed")
     ap.add_argument("--clip-bank", default=None, help="npz (K, T, 17) of slowed training upper-body clips (optional)")
-    ap.add_argument("--variant", default="v1", choices=VARIANTS + ("w1",), help="env / reward variant (g1_legs_env.py; "
+    ap.add_argument("--variant", default="v1", choices=VARIANTS + ("w1", "w2"), help="env / reward variant (g1_legs_env.py; "
                     "w1 = g1plus_walk_env.py)")
     ap.add_argument("--init-from", default=None, help="fine-tune: start from the newest checkpoint of this run dir")
     ap.add_argument("--timesteps", type=parse_steps, default=None, help="total (default: Playground's tuned value, 200M)")
@@ -153,8 +153,8 @@ def main():
     randomizer = registry.get_domain_randomizer(base_env)
     if a.env == "G1PlusWalk":                         # humanoid2 S2: the variant owns its command ranges (no `over`)
         from humanoid_rl.train.g1plus_walk_env import G1PlusWalk, default_config as walk_config, domain_randomize_g1plus
-        if a.variant not in ("w1",):
-            sys.exit("--env G1PlusWalk needs --variant w1")
+        if a.variant not in ("w1", "w2"):
+            sys.exit("--env G1PlusWalk needs --variant w1 or w2")
         env = G1PlusWalk(config=walk_config(a.variant))
         eval_env = G1PlusWalk(config=walk_config(a.variant))
         randomizer = functools.partial(domain_randomize_g1plus, mj_model=env.mj_model)

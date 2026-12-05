@@ -2,7 +2,8 @@
 upper body (waist, arms, NECK) moved by the disturbance generator, Playground G1 joystick rewards (stage-1 v4a terms +
 v7a bounded leg speed-cap cost with the rl_walk_policy_legs caps = G1+ URDF actuator limits, INC-0074).
 
-Variant w1 (the only one):
+Variant w2 = w1 + (INC-0079) command-scaled lin tracking width and yaw/heading gated by lin tracking under a move
+command (a statue earned 91-98 % of a walker's return under w1). Variant w1:
   * model: G1+ walk model (31 DoF, URDF masses / efforts, safety-tightened ranges); obs = Playground state with 31
     joints (90 numbers); action = 12 leg targets, default + 0.5 a;
   * commands: walking only, inside the safety.yaml walk caps with margin: vx U(-0.45, 0.45), vy U(-0.3, 0.3), wz = 0
@@ -30,7 +31,8 @@ from humanoid_common.joints import LEG_JOINTS
 
 from .g1_legs_env import G1LegsJoystick, apply_v7a, default_config as legs_default_config
 
-VARIANTS_W = ("w1",)
+VARIANTS_W = ("w1", "w2")
+S2_TRAIN_VARIANT = "w2"          # the variant the next S2 retrain uses (judged by test_s2_reward_audit.py)
 _XML_CACHE = Path(tempfile.gettempdir()) / "humanoid2_g1plus_walk.xml"
 
 
@@ -45,6 +47,10 @@ def default_config(variant: str = "w1"):
     cfg.v3["pure_turn_prob"] = 0.0
     cfg.njmax = 31 * 2 + 8 * 4                               # Playground: 29 * 2 + 8 * 4 (contacts of the 31-DoF model)
     cfg.walk = dict(variant=variant, phase_restart_on_walk=True, leg_kp_scale=[0.9, 1.1])
+    if variant == "w2":       # INC-0079: no reward for a statue under a move command
+        # lin tracking width = max(k |v_cmd|, floor): a statue earns exp(-1/k^2) = exp(-4) for every |cmd| >= floor/k;
+        # yaw / heading terms are multiplied by the lin tracking reward while a move command is given
+        cfg.walk_reward = dict(lin_width_k=0.5, lin_width_floor=0.05, gate_yaw_by_lin=True)
     return cfg
 
 
