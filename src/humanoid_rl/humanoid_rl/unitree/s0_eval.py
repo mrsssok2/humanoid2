@@ -28,6 +28,8 @@ HELDOUT = ROOT / "src/humanoid_rl/eval/walk_heldout.yaml"
 THRESH = ROOT / "docs/walk_policy_thresholds.yaml"
 UNITREE_SCENE = ROOT / "third_party/unitree_rl_gym/resources/robots/g1_description/scene.xml"
 G1PLUS = ROOT / "src/humanoid_description/mjcf/g1_plus.xml"
+G1STOCK_MJB = ROOT / "rl_runs/live/g1_v4a.mjb"    # v4a's own training model (stock G1, Playground), git-ignored
+IMU_IN_PELVIS = np.array([0.04525, 0.0, -0.08339])  # URDF imu_in_pelvis_joint origin = the stock model's site pos
 FOOT_BODIES = ("left_ankle_roll_link", "right_ankle_roll_link")
 N_SUB = 10                       # 0.002 s physics, 50 Hz policy
 FALL_Z, FALL_TILT = 0.45, 0.9    # thresholds yaml `fall` definition (same as stage 1)
@@ -75,8 +77,10 @@ class Robot:
 
     def __init__(self, kind: str):
         self.kind = kind
-        path = UNITREE_SCENE if kind == "unitree" else G1PLUS
-        self.model = mujoco.MjModel.from_xml_path(str(path))
+        if kind == "g1stock":
+            self.model = mujoco.MjModel.from_binary_path(str(G1STOCK_MJB))
+        else:
+            self.model = mujoco.MjModel.from_xml_path(str(UNITREE_SCENE if kind == "unitree" else G1PLUS))
         m = self.model
         m.opt.timestep = 0.002
         self.leg_q = np.array([m.jnt_qposadr[m.joint(n).id] for n in LEG_JOINTS])
@@ -87,11 +91,11 @@ class Robot:
         if self.motor:
             self.frc = np.array([m.jnt_actfrcrange[m.joint(n).id] for n in LEG_JOINTS])
         self.up_names, self.up_a, self.up_q = [], np.zeros(0, int), np.zeros(0, int)
-        if kind == "g1plus":
+        if kind in ("g1plus", "g1stock"):
             from humanoid_rl.disturbance import UPPER_BODY
-            self.up_names = list(UPPER_BODY)
-            self.up_a = np.array([act_of[m.joint(n).id] for n in UPPER_BODY])
-            self.up_q = np.array([m.jnt_qposadr[m.joint(n).id] for n in UPPER_BODY])
+            self.up_names = list(UPPER_BODY) if kind == "g1plus" else list(UPPER_BODY[:17])   # stock G1: no neck
+            self.up_a = np.array([act_of[m.joint(n).id] for n in self.up_names])
+            self.up_q = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.up_names])
             if set(self.leg_a) & set(self.up_a):
                 raise RuntimeError("leg and upper-body actuators overlap")
             self.kp0 = m.actuator_gainprm[self.leg_a, 0].copy()
@@ -114,8 +118,9 @@ class Robot:
             m.actuator_biasprm[self.leg_a, 1] = -self.kp0 * dr.kp_scale
 
     def reset(self, data):
-        if self.kind == "g1plus":
-            mujoco.mj_resetDataKeyframe(self.model, data, self.model.keyframe("stand").id)
+        if self.kind in ("g1plus", "g1stock"):
+            key = "stand" if self.kind == "g1plus" else "knees_bent"
+            mujoco.mj_resetDataKeyframe(self.model, data, self.model.keyframe(key).id)
         else:                                         # as deploy_mujoco.py: model default state
             mujoco.mj_resetData(self.model, data)
         data.qvel[:] = 0.0
@@ -131,6 +136,23 @@ class Robot:
             if len(self.up_a):
                 data.ctrl[self.up_a] = up_target
         mujoco.mj_step(self.model, data)
+
+    def q(self, data, names):
+        m = self.model
+        return np.array([data.qpos[m.jnt_qposadr[m.joint(n).id]] for n in names])
+
+    def qd(self, data, names):
+        m = self.model
+        return np.array([data.qvel[m.jnt_dofadr[m.joint(n).id]] for n in names])
+
+    def imu(self, data):
+        """(linvel, gyro, gravity) at the pelvis IMU point in the pelvis frame (= the stock model's velocimeter / gyro
+        sensors at site imu_in_pelvis, which has the pelvis orientation)."""
+        R = data.xmat[self.pelvis].reshape(3, 3)
+        v6 = np.zeros(6)
+        mujoco.mj_objectVelocity(self.model, data, mujoco.mjtObj.mjOBJ_XBODY, self.pelvis, v6, 1)  # body frame, local
+        w, v = v6[:3], v6[3:] + np.cross(v6[:3], IMU_IN_PELVIS)
+        return v, w, R.T @ np.array([0.0, 0.0, -1.0])
 
     def bad_contact(self, data) -> bool:
         for i in range(data.ncon):
@@ -162,26 +184,92 @@ def make_gate():
     return rl_walk_leg_gate(cfg, URDFModel(G1PL_URDF), rate_hz=1.0 / up.CTRL_DT)
 
 
+class UnitreeAdapter:
+    """Unitree motion.pt (NumPy port): 47-dim obs as deploy_mujoco.py, phase from elapsed time."""
+    name = "unitree_motion_pt"
+
+    def __init__(self, pol=None):
+        self.pol = pol or up.UnitreeG1Policy()
+
+    def reset(self, rob, data):
+        self.pol.reset()
+        self.action = np.zeros(12)
+        return up.DEFAULT.copy()                     # deploy: physics runs on the default targets before the 1st obs
+
+    def act(self, rob, data, cmd, t):
+        obs = up.build_obs(data.qvel[3:6], data.qpos[3:7], cmd, data.qpos[rob.leg_q], data.qvel[rob.leg_v],
+                           self.action, t)
+        self.action = self.pol(obs)
+        return up.targets(self.action), obs
+
+
+class V4aAdapter:
+    """Stage-1 v4a (Playground G1 joystick legs env): 86-dim obs = linvel, gyro, gravity (IMU, pelvis frame), command,
+    q - default (29 stock joints), qd (29), last leg action (12), phase clock (cos, sin of 2 feet; 1.375 Hz, frozen at
+    [pi, pi] after a step with |command| < 0.01). Obs normalised, MLP swish, tanh; legs = default + 0.5 * a.
+    Constants from src/humanoid_rl/config/live_defaults_v4a.json (written from the training env)."""
+    name = "stage1_v4a"
+
+    def __init__(self, policy_json=ROOT / "rl_runs/v4a/policy.json",
+                 defaults_json=ROOT / "src/humanoid_rl/config/live_defaults_v4a.json"):
+        import json
+        from humanoid_rl.runtime.live_obs import PhaseClock
+        self._PhaseClock = PhaseClock
+        p = json.loads(Path(policy_json).read_text())
+        self.W = [np.array(w) for w in p["weights"]]
+        self.B = [np.array(b) for b in p["biases"]]
+        if p["activation"] not in ("swish", "silu"):
+            raise ValueError(p["activation"])
+        self.mean, self.std = np.array(p["obs_mean"]), np.array(p["obs_std"])
+        d = json.loads(Path(defaults_json).read_text())
+        self.joints, self.default = list(d["joints"]), np.array(d["default_pose"])
+        if self.joints[:12] != list(LEG_JOINTS):
+            raise ValueError("v4a leg order != LEG_JOINTS")
+        self.scale, self.gait_freq = float(d["action_scale"]), float(d["gait_freq"])
+
+    def _mlp(self, x):
+        h = (x - self.mean) / self.std
+        for k, (w, b) in enumerate(zip(self.W, self.B)):
+            h = h @ w + b
+            if k < len(self.W) - 1:
+                h = h / (1.0 + np.exp(-h))
+        return np.tanh(h)
+
+    def reset(self, rob, data):
+        self.last = np.zeros(12)
+        self.clock = self._PhaseClock(up.CTRL_DT, self.gait_freq, freeze_at_zero_cmd=True)
+        t0, _ = self.act(rob, data, np.zeros(3), 0.0)        # Playground: the first action comes from the reset state
+        return t0
+
+    def act(self, rob, data, cmd, t):
+        lin, gyr, grav = rob.imu(data)
+        obs = np.concatenate([lin, gyr, grav, cmd, rob.q(data, self.joints) - self.default, rob.qd(data, self.joints),
+                              self.last, self.clock.obs()])
+        a = self._mlp(obs)
+        self.last = a
+        self.clock.advance(cmd)
+        return self.default[:12] + self.scale * a, obs
+
+
 def run_episode(kind, rows, episode_s, ub_spec=None, ub_seed=1000, dr: DR | None = None, gate=True,
-                record_obs=False, pol=None):
-    """Returns per-policy-step arrays. ub_spec: a walk_heldout.yaml upper_body entry (G1+ only; None = still)."""
+                record_obs=False, pol=None, adapter=None):
+    """Returns per-policy-step arrays. ub_spec: a walk_heldout.yaml upper_body entry (None = still).
+    adapter: UnitreeAdapter (default) or V4aAdapter. The safety gate applies on the G1+ model (the deployed robot)."""
     rob = Robot(kind)
     dr = dr or DR()
     rob.apply_dr(dr)
     data = mujoco.MjData(rob.model)
     rob.reset(data)
-    pol = pol or up.UnitreeG1Policy()
-    pol.reset()
+    adapter = adapter or UnitreeAdapter(pol)
     T = int(round(episode_s / up.CTRL_DT))
     up_seq = None
-    if kind == "g1plus":
+    if kind in ("g1plus", "g1stock"):
         from humanoid_rl.disturbance import Generator
         spec = {k: v for k, v in (ub_spec or {"kind": "hold_default"}).items() if k != "seeds"}
         up_seq = Generator(rob.up_names, seed=int(ub_seed), split="eval", **spec).sequence(T + 1, up.CTRL_DT)
     g = make_gate() if (gate and kind == "g1plus") else None
-    action = np.zeros(12)
-    target = up.DEFAULT.copy()
-    pending = [target.copy()] * (dr.latency + 1)
+    target = adapter.reset(rob, data)
+    pending = [np.asarray(target).copy()] * (dr.latency + 1)
     pushes = list(zip(dr.push_times, dr.push_dirs))
     out = {k: [] for k in ("t", "xy", "yaw", "z", "tilt", "fall", "clamped", "cmd", "ub_err")}
     obs_log = []
@@ -197,11 +285,9 @@ def run_episode(kind, rows, episode_s, ub_spec=None, ub_seed=1000, dr: DR | None
             data.qvel[1] += dr.push_speed * math.sin(a)
         cmd = schedule(rows, t)
         quat = data.qpos[3:7].copy()
-        obs = up.build_obs(data.qvel[3:6], quat, cmd, data.qpos[rob.leg_q], data.qvel[rob.leg_v], action, t)
+        want, obs = adapter.act(rob, data, cmd, t)
         if record_obs:
             obs_log.append(obs)
-        action = pol(obs)
-        want = up.targets(action)
         clamped = False
         if g is not None:
             meas = dict(zip(LEG_JOINTS, data.qpos[rob.leg_q]))

@@ -1,0 +1,16 @@
+v4a on G1+ (spent S0 set, rl_walk_policy_legs), per condition x schedule: n, falls, mean commanded-axis v (min..max), direction ok, settle_s max, hold drift max, stand drift max, heading drift max
+nominal_moving  backward  n 25 falls 0  v -0.278 (-0.376..-0.185)  dir_ok 25/25  settle inf  hold 1.055  stand nan  head 1.58
+nominal_moving  forward   n 25 falls 0  v +0.151 (+0.071..+0.243)  dir_ok 12/25  settle inf  hold 0.784  stand nan  head 1.02
+nominal_moving  left      n 25 falls 0  v +0.036 (-0.001..+0.114)  dir_ok 5/25  settle inf  hold 1.034  stand nan  head 0.68
+nominal_moving  right     n 25 falls 0  v -0.032 (-0.102..+0.002)  dir_ok 1/25  settle inf  hold 1.019  stand nan  head 0.78
+nominal_moving  stand     n 25 falls 1  v +nan (+0.000..+0.000)  dir_ok 0/0  settle nan  hold nan  stand 0.960  head 0.63
+nominal_still   backward  n 10 falls 0  v -0.306 (-0.306..-0.306)  dir_ok 10/10  settle inf  hold 1.071  stand nan  head 0.73
+nominal_still   forward   n 10 falls 0  v +0.164 (+0.164..+0.164)  dir_ok 10/10  settle 0.38  hold 0.003  stand nan  head 1.64
+nominal_still   left      n 10 falls 0  v +0.003 (+0.003..+0.003)  dir_ok 0/10  settle 0.58  hold 0.002  stand nan  head 0.04
+nominal_still   right     n 10 falls 0  v +0.000 (+0.000..+0.000)  dir_ok 0/10  settle 0.00  hold 0.002  stand nan  head 0.08
+nominal_still   stand     n 10 falls 0  v +nan (+0.000..+0.000)  dir_ok 0/0  settle nan  hold nan  stand 0.057  head 0.07
+randomised      backward  n 20 falls 0  v -0.246 (-0.367..-0.121)  dir_ok 18/20  settle inf  hold 1.376  stand nan  head 1.71
+randomised      forward   n 20 falls 0  v +0.143 (-0.104..+0.224)  dir_ok 12/20  settle inf  hold 0.804  stand nan  head 2.17
+randomised      left      n 20 falls 0  v +0.056 (+0.000..+0.114)  dir_ok 2/20  settle inf  hold 1.373  stand nan  head 1.82
+randomised      right     n 20 falls 0  v -0.049 (-0.110..+0.003)  dir_ok 2/20  settle inf  hold 1.350  stand nan  head 1.81
+randomised      stand     n 20 falls 0  v +nan (+0.000..+0.000)  dir_ok 0/0  settle nan  hold nan  stand 1.991  head 0.90

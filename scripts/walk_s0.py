@@ -51,16 +51,29 @@ def harness(record=False):
     return out, obs
 
 
+POLICY = "unitree"
+
+
+def _adapter():
+    return S.V4aAdapter() if POLICY == "v4a" else S.UnitreeAdapter()
+
+
 def _one(c):
     cond, sched, prof, seed, ub_seed, rnd = c
     H, Th = S.load_sets()
     dr = S.DR.sample(np.random.default_rng(seed), Th["eval_domain_randomisation"], H["episode_s"]) if rnd else None
     spec = H["upper_body"][prof]
-    r = S.run_episode("g1plus", H["velocity"][sched], H["episode_s"], ub_spec=spec, ub_seed=ub_seed, dr=dr)
+    r = S.run_episode("g1plus", H["velocity"][sched], H["episode_s"], ub_spec=spec, ub_seed=ub_seed, dr=dr,
+                      adapter=_adapter())
     sc = S.score_episode(r, H, H["velocity"][sched])
     return dict(condition=cond, schedule=sched, profile=prof, seed=seed, ub_seed=ub_seed,
                 dr=None if dr is None else dict(friction=dr.friction, mass_scale=dr.mass_scale,
                                                 latency=dr.latency, pushes=len(dr.push_times)), **sc)
+
+
+def _set_policy(p):
+    global POLICY
+    POLICY = p
 
 
 def main():
@@ -69,7 +82,10 @@ def main():
     ap.add_argument("ref", nargs="?")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--limit", type=int, default=0, help="first N cases only (smoke; never a verdict)")
+    ap.add_argument("--policy", choices=("unitree", "v4a"), default="unitree")
     a = ap.parse_args()
+    global POLICY
+    POLICY = a.policy
     OUT.mkdir(parents=True, exist_ok=True)
     if a.cmd == "harness":
         out, _ = harness()
@@ -100,12 +116,15 @@ def main():
         if a.limit:
             cs = cs[:a.limit]
         t0 = time.time()
-        with ProcessPoolExecutor(a.jobs) as ex:
+        with ProcessPoolExecutor(a.jobs, initializer=_set_policy, initargs=(a.policy,)) as ex:
             results = list(ex.map(_one, cs, chunksize=1))
         checks, ok = S.verdict(results, Th)
-        out = dict(smoke=bool(a.limit), episodes=len(results), wall_s=round(time.time() - t0, 1), checks=checks,
+        out = dict(policy=a.policy, set_status="SPENT S0 set (walk_heldout.yaml; seen in S0)" if a.policy != "unitree"
+                   else "held-out (first use, S0)", leg_profile="rl_walk_policy_legs (URDF caps)" if a.policy != "unitree"
+                   else "legs (kinematic caps)", smoke=bool(a.limit), episodes=len(results), wall_s=round(time.time() - t0, 1), checks=checks,
                    s0_gate_pass=ok if not a.limit else None, results=results)
-        (OUT / ("gate_smoke.json" if a.limit else "gate.json")).write_text(json.dumps(out, indent=1, default=float))
+        name = "gate" + ("" if a.policy == "unitree" else f"_{a.policy}") + ("_smoke" if a.limit else "")
+        (OUT / f"{name}.json").write_text(json.dumps(out, indent=1, default=float))
         for c in checks:
             print(f"{'PASS' if c['pass_'] else 'FAIL'}  {c['check']}: {c['value']} (limit {c['limit']})")
         print("S0 GATE:", "smoke only" if a.limit else ("PASS" if ok else "FAIL"), f"({len(results)} episodes,",

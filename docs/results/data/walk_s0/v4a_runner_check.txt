@@ -1,0 +1,20 @@
+v4a RUNNER CHECK (diagnostic, not a gate): v4a on its OWN training model (stock G1 mjb, knees_bent), arms still, no safety gate, CPU MuJoCo
+  stand     {'fell': False, 'stand_drift_m': 0.041, 'heading_drift': 0.099}
+  forward   {'fell': False, 'mean_v_cmd_axis': 0.162, 'vx_rms': 0.139, 'vy_rms': 0.023, 'settle_s': 1.46, 'hold_drift_m': 0.009, 'heading_drift': 0.252}
+  backward  {'fell': False, 'mean_v_cmd_axis': -0.225, 'vx_rms': 0.079, 'vy_rms': 0.035, 'settle_s': 1.46, 'hold_drift_m': 0.004, 'heading_drift': 0.049}
+  left      {'fell': False, 'mean_v_cmd_axis': 0.073, 'vx_rms': 0.024, 'vy_rms': 0.13, 'settle_s': 0.88, 'hold_drift_m': 0.01, 'heading_drift': 0.429}
+  right     {'fell': False, 'mean_v_cmd_axis': -0.0, 'vx_rms': 0.003, 'vy_rms': 0.2, 'settle_s': 0.52, 'hold_drift_m': 0.004, 'heading_drift': 0.186}
+
+PHASE-CLOCK PROBE (diagnostic): walk command from t=0 (clock never frozen: feet anti-phase) vs after a 2 s stand (frozen [pi,pi]: feet in phase)
+  g1stock  forward  walk from t=0s: fell False mean v +0.159 hold drift 0.022
+  g1stock  forward  walk from t=2s: fell False mean v +0.162 hold drift 0.009
+  g1stock  left     walk from t=0s: fell False mean v +0.060 hold drift 0.003
+  g1stock  left     walk from t=2s: fell False mean v +0.073 hold drift 0.010
+  g1stock  right    walk from t=0s: fell False mean v +0.001 hold drift 0.004
+  g1stock  right    walk from t=2s: fell False mean v -0.000 hold drift 0.004
+  g1plus   forward  walk from t=0s: fell False mean v +0.163 hold drift 0.005
+  g1plus   forward  walk from t=2s: fell False mean v +0.164 hold drift 0.003
+  g1plus   left     walk from t=0s: fell False mean v +0.002 hold drift 0.000
+  g1plus   left     walk from t=2s: fell False mean v +0.003 hold drift 0.002
+  g1plus   right    walk from t=0s: fell False mean v +0.000 hold drift 0.001
+  g1plus   right    walk from t=2s: fell False mean v +0.000 hold drift 0.002
