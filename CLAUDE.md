@@ -99,6 +99,10 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
   `legs` caps unchanged. S3 built (host tests only, no ROS run): `humanoid_safety/walk_policy_gate.py` + safety-node wiring
   (flag rl_walk_policy: walk intent -> cmd_vel, wz 0, stop wins + latched; policy leg targets never cut off except a fall).
   Target path S0 -> S3 -> S4 -> S6 (S5 optional; S2 Vast only with the user's OK). S4 caption: "physics in MuJoCo, Gazebo as viewer".
+  S2 PREPARED, not run (approved up to Rs 300 on Vast): model `humanoid_rl/walkmodel.py` (= S2 training = S2 gate = S4
+  physics), env `train/g1plus_walk_env.py` variant w1, box `scripts/cloud_run_walk.sh` (needs a push to origin first),
+  selection on `eval/walk_dev.yaml` (DEV), score ONCE on `eval/walk_heldout_v2.yaml` (independent author; brief
+  docs/walk_heldout_v2_brief.md; not written yet). Thresholds: docs/walk_policy_thresholds.yaml `s2:` addendum.
 
 ## Status (2026-11-29; details and sources in README "Results") — inherited from humanoid
 - Gazebo: full-body v1 11/11, kinematic walking 12/12, leg animation 16/17, teach run 1 8/8 (clip slowed to 76 %, INC-0040 open).
