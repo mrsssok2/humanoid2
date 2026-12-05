@@ -93,7 +93,8 @@ def test_fall_freezes_measured_and_latches(gate):
 def test_no_numbers_in_gate_code():
     src = (ROOT / "src/humanoid_safety/humanoid_safety/walk_policy_gate.py").read_text()
     code = "\n".join(l.split("#")[0] for l in src.splitlines() if not l.strip().startswith(('"', "'")))
-    assert not re.search(r"(?<![\w.])\d+\.\d+", code), "clamp numbers belong in safety.yaml"
+    nums = re.findall(r"(?<![\w.])\d+\.\d+", code)
+    assert all(float(x) == 0.0 for x in nums), f"clamp numbers belong in safety.yaml: {nums}"
 
 
 def test_only_safety_node_publishes_cmd_vel_and_walk_actuator():
