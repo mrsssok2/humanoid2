@@ -1,0 +1,38 @@
+DIAGNOSTICS (not the gate): arms still, nominal, deterministic; schedules from walk_heldout.yaml
+G1+ no safety gate           stand     {'fell': True, 'fall_t': 3.86, 'clamp_frac': 0.0}
+G1+ no safety gate           forward   {'fell': True, 'fall_t': 4.08, 'clamp_frac': 0.0}
+G1+ no safety gate           backward  {'fell': True, 'fall_t': 4.0, 'clamp_frac': 0.0}
+G1+ no safety gate           left      {'fell': True, 'fall_t': 3.96, 'clamp_frac': 0.0}
+G1+ no safety gate           right     {'fell': True, 'fall_t': 3.94, 'clamp_frac': 0.0}
+G1+ with gate (= gate run)   stand     {'fell': False, 'clamp_frac': 0.968, 'stand_drift_m': 3.437, 'heading_drift': 0.953}
+G1+ with gate (= gate run)   forward   {'fell': False, 'clamp_frac': 0.953, 'mean_v_cmd_axis': 0.485, 'vx_rms': 0.186, 'vy_rms': 0.029, 'settle_s': inf, 'hold_drift_m': 1.273, 'heading_drift': 0.84}
+G1+ with gate (= gate run)   backward  {'fell': False, 'clamp_frac': 0.93, 'mean_v_cmd_axis': -0.235, 'vx_rms': 0.065, 'vy_rms': 0.049, 'settle_s': inf, 'hold_drift_m': 0.926, 'heading_drift': 0.801}
+G1+ with gate (= gate run)   left      {'fell': False, 'clamp_frac': 0.973, 'mean_v_cmd_axis': 0.122, 'vx_rms': 0.249, 'vy_rms': 0.079, 'settle_s': inf, 'hold_drift_m': 1.154, 'heading_drift': 0.796}
+G1+ with gate (= gate run)   right     {'fell': False, 'clamp_frac': 0.983, 'mean_v_cmd_axis': -0.176, 'vx_rms': 0.053, 'vy_rms': 0.024, 'settle_s': inf, 'hold_drift_m': 0.897, 'heading_drift': 0.743}
+Unitree 12dof, no gate       stand     {'fell': False, 'clamp_frac': 0.0, 'stand_drift_m': 0.465, 'heading_drift': 0.186}
+Unitree 12dof, no gate       forward   {'fell': False, 'clamp_frac': 0.0, 'mean_v_cmd_axis': 0.291, 'vx_rms': 0.012, 'vy_rms': 0.013, 'settle_s': 0.64, 'hold_drift_m': 0.142, 'heading_drift': 0.169}
+Unitree 12dof, no gate       backward  {'fell': False, 'clamp_frac': 0.0, 'mean_v_cmd_axis': -0.26, 'vx_rms': 0.041, 'vy_rms': 0.013, 'settle_s': 0.46, 'hold_drift_m': 0.142, 'heading_drift': 0.134}
+Unitree 12dof, no gate       left      {'fell': False, 'clamp_frac': 0.0, 'mean_v_cmd_axis': 0.131, 'vx_rms': 0.025, 'vy_rms': 0.069, 'settle_s': 0.4, 'hold_drift_m': 0.141, 'heading_drift': 0.137}
+Unitree 12dof, no gate       right     {'fell': False, 'clamp_frac': 0.0, 'mean_v_cmd_axis': -0.186, 'vx_rms': 0.009, 'vy_rms': 0.015, 'settle_s': 0.74, 'hold_drift_m': 0.143, 'heading_drift': 0.189}
+Unitree 12dof WITH gate      stand     fell False at step 1000, clamp_frac 0.255, xy drift 0.39 m
+Unitree 12dof WITH gate      forward   fell False at step 1000, clamp_frac 0.284, xy drift 2.98 m
+Unitree 12dof WITH gate      backward  fell False at step 1000, clamp_frac 0.210, xy drift 2.51 m
+Unitree 12dof WITH gate      left      fell False at step 1000, clamp_frac 0.289, xy drift 1.18 m
+Unitree 12dof WITH gate      right     fell False at step 1000, clamp_frac 0.278, xy drift 1.87 m
+
+PROBES (G1+, no safety gate, forward schedule; diagnostics only, the G1+ model is NOT changed)
+  A joint frictionloss 0.1 + damping 0.001 (Unitree's)       fell True at 4.0 s
+  B upper body 20x stiffer (near-rigid, like their fixed torso) fell True at 1.32 s
+  C total mass scaled to Unitree's 32.11 kg                  fell True at 4.08 s
+  A+B                                                        fell True at 1.52 s
+  A+B+C                                                      fell True at 1.52 s
+  B' upper body 20x stiffer, implicitfast integrator         fell False vx 0.340 hold drift 0.253
+  E implicitfast integrator only                             fell True at 4.22 s
+Traceback (most recent call last):
+  File "<stdin>", line 22, in <module>
+  File "<stdin>", line 10, in probe
+  File "/home/mahadev/projects/humanoid2/src/humanoid_rl/humanoid_rl/unitree/s0_eval.py", line 168, in run_episode
+    rob = Robot(kind)
+  File "<stdin>", line 8, in init
+  File "<stdin>", line 18, in frc
+TypeError: can't multiply sequence by non-int of type 'float'
