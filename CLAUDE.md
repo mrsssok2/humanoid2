@@ -87,7 +87,14 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
 - `third_party/` — git-ignored clones of upstream repos (sparse).
 - `docs/plan.md` — stages, risks, prior work. `docs/model_choice.md` — why G1+.
 
-## Status (2026-11-29; details and sources in README "Results")
+## humanoid2 status (2026-12-05)
+- S0 (Unitree unitree_rl_gym G1 motion.pt, BSD-3, fetched by `scripts/fetch_unitree_policy.sh`, never committed;
+  NumPy port `humanoid_rl/unitree/`, parity 8.2e-7): held-out gate (docs/walk_policy_thresholds.yaml, f40e95b) **FAIL**
+  on G1+: arms still 0/50 falls but leg gate changes 96 % of targets, no stop, stand drift 3.4 m; arms moving 105/125 falls
+  (INC-0072 kinematic leg caps rate-limit the policy; INC-0073 compliant G1+ upper body vs Unitree's rigid torso).
+  Target path S0 -> S3 -> S4 -> S6 (S5 optional; S2 Vast only with the user's OK). S4 caption: "physics in MuJoCo, Gazebo as viewer".
+
+## Status (2026-11-29; details and sources in README "Results") — inherited from humanoid
 - Gazebo: full-body v1 11/11, kinematic walking 12/12, leg animation 16/17, teach run 1 8/8 (clip slowed to 76 %, INC-0040 open).
 - Mock: full-body v2 7/7, teach 8/8 at full speed. Live webcam: full-body v1 observed, no labelled live test of v2.
 - Gazebo teach run 2: 7/8 (clip 2.7 s > 2.6); teach frames stamped in sim time (RTF 0.86) = part of INC-0040 (INC-0043).
