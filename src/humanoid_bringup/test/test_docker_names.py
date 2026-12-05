@@ -23,6 +23,8 @@ def test_container_names_are_humanoid2():
         if s.name == "gpu_lock.sh":
             continue
         for m in re.finditer(r"^\s*(?:[A-Z_]+=\S*;\s*)*NAME=(\S+?)(?:;|\s|$)", s.read_text(), re.M):
+            if m.group(1).startswith("$"):          # a function argument (e.g. a run name), not a container
+                continue
             assert m.group(1).startswith("humanoid2_"), f"{s.name}: container NAME={m.group(1)}"
 
 

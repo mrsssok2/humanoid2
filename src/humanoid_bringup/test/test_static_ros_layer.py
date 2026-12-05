@@ -59,7 +59,7 @@ def test_dockerfile():
 
 def test_compose():
     c = yaml.safe_load((ROOT / "compose.yaml").read_text())
-    assert c["name"] == "humanoid"
+    assert c["name"] == "humanoid2"
     for svc in ("sim", "mock"):
         assert svc in c["services"], svc
         assert c["services"][svc]["image"].startswith("humanoid/")
