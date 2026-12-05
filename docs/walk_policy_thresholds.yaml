@@ -1,0 +1,80 @@
+# Pre-registered PASS thresholds for humanoid2 physics walking, committed 2026-12-05 BEFORE any walking-policy run
+# (S0: Unitree unitree_rl_gym deploy/pre_train/g1/motion.pt on our G1+; fallbacks: stage-1 v4a, new training). Held-out
+# set: src/humanoid_rl/eval/walk_heldout.yaml. Change rules (CLAUDE.md rule 2): never edit to make a run pass; a wrong
+# threshold is fixed in its own commit with a reason, before the next evaluation.
+
+# ---- S0: offline, CPU MuJoCo --------------------------------------------------------------------------------------
+parity:                          # NumPy port vs the TorchScript file, same obs sequences, LSTM state carried
+  sequences: 3                   # recorded from 3 episodes of the harness check below (1000 policy steps each)
+  max_abs_action_diff: 1.0e-4
+
+harness_check:                   # NOT the gate: our runner must reproduce Unitree's own deploy setup first
+  model: unitree g1_12dof scene.xml (their file, unmodified)
+  command: [0.3, 0.0, 0.0]
+  seeds: 5
+  episode_s: 20.0
+  max_falls: 0                   # if this fails the bug is ours (obs / order / gains), not the policy's; S0 stops
+
+sim:                             # the gate itself
+  model: src/humanoid_description/mjcf/g1_plus.xml   # our generated G1+ (31 DoF), unmodified; floor contacts as generated
+  physics: mujoco cpu, gravity -9.81, timestep 0.002, policy 50 Hz (10 physics steps)
+  leg_targets_through_safety: true   # every leg target goes through the safety leg clamp (safety.yaml legs: limits +
+                                     # speed caps), exactly as deployed; the policy never bypasses it
+  initial_state: G1+ stand keyframe, zero velocity; policy phase clock and LSTM state start at 0
+
+fall:                            # same definition as stage 1: pelvis height < 0.45 m OR torso tilt > 0.9 rad OR a non-foot floor contact
+  nominal_still_max_falls: 0
+  nominal_moving_max_falls: 0
+  randomised_max_fall_rate: 0.05   # DR below + pushes, upper body still or random_goals
+
+velocity:                        # base velocity = pelvis xy displacement over one gait period (0.8 s, centred) / 0.8,
+                                 # rotated into the pelvis heading frame; samples every policy step in walk_window_s
+  direction_correct_fraction_min: 1.0   # mean commanded-axis velocity has the right sign AND >= 50 % of the command
+  vx_rms_max_m_s: 0.10           # still; RMS of (v - command) on each axis over the walk window
+  vy_rms_max_m_s: 0.08
+  moving_vx_rms_max_m_s: 0.12    # upper body moving
+  moving_vy_rms_max_m_s: 0.10
+  heading_drift_max_rad: 0.35    # |pelvis yaw(20 s) - yaw(0)|: no turning is commanded
+
+stop:                            # command -> zero at stop_at_s (what the safety node sends on stop / operator standing still)
+  settle_s_max: 1.5              # gait-period speed < 0.05 m/s within this
+  hold_drift_max_m: 0.10         # pelvis xy travel over hold_window_s
+  falls_max: 0
+
+stand:                           # 'stand' schedule, from rest
+  drift_max_m: 0.15              # pelvis xy travel over 20 s, upper body still or moving
+
+safety:
+  leg_clamp_frame_fraction_max: 0.05   # fraction of policy steps where the safety clamp changed ANY leg target
+  upper_body_tracking_rms_max_rad: 0.10  # measured upper-body joints vs commanded (moving profiles)
+  policy_controls_upper_body: false    # checked: the policy's action never reaches an upper-body actuator
+
+s0_gate: all of fall, velocity, stop, stand, safety on the G1+ model (nominal still, nominal moving, randomised)
+
+eval_domain_randomisation:       # same eval ranges as stage 1 (docs/rl_phase2_thresholds.yaml)
+  friction: [0.5, 1.2]
+  mass_scale: [0.9, 1.1]
+  kp_scale: [0.9, 1.1]
+  action_latency_steps: [0, 1]
+  push_every_s: [5.0, 8.0]
+  push_speed_m_s: 0.4
+
+# ---- S3: webcam intent -> safety node -> /humanoid/base/cmd_vel (host + mock ROS) -------------------------------
+cmd_path:
+  stop_wins_same_tick: true      # a stop in the same arbiter tick as a walk request -> cmd_vel exactly zero
+  stale_request_zero_s: 0.3      # safety.yaml walk.request_timeout_s
+  cmd_within_caps: true          # |vx| <= 0.3, |vy| <= 0.2, wz == 0 on every published message
+  walk_policy_publishes_only_to_safety_input: true
+
+# ---- S6: live webcam session (recorded, labelled clips; the user records the held-out set, not seen before scoring)
+webcam:
+  sign_correct_fraction_min: 0.95    # per labelled step (fwd / back / left / right): robot moves that way
+  intent_latency_p95_s: 0.5          # operator step (label time) -> nonzero cmd_vel of the right sign
+  still_false_walk_s_max: 0.0        # operator standing still: total time with nonzero cmd_vel
+  falls_max: 0
+
+# ---- S4: MuJoCo physics, Gazebo as viewer ---------------------------------------------------------------------------
+gazebo_viewer:
+  caption: "physics in MuJoCo, Gazebo as viewer"   # on screen and in every recording / README claim
+  pose_mismatch_p95_m: 0.02         # Gazebo-displayed pelvis vs MuJoCo pelvis, same timestamp
+  joint_mismatch_p95_rad: 0.02

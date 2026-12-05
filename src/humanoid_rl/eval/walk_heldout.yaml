@@ -1,0 +1,43 @@
+# HELD-OUT walking set for humanoid2 (webcam-driven physics walking), committed 2026-12-05 BEFORE any walking-policy
+# run (Unitree's pretrained motion.pt, our stage-1 v4a, or any new training). Thresholds: docs/walk_policy_thresholds.yaml.
+# Never train or tune on anything listed here. Seeds 3000..3999 are reserved for this set (never used before in this
+# repo: stage-1 train < 1000, stage-1 eval 1000..1004 / DEV 500+).
+#
+# Velocity schedules: (t_start_s, vx m/s, vy m/s, wz rad/s), held until the next entry; robot (pelvis heading) frame,
+# x forward, y left. Episode 20 s. Every walking episode = 2 s stand -> 10 s walk -> 8 s zero command (the stop test).
+# Magnitudes = safety.yaml walk.max_speed (vx 0.3, vy 0.2): the most the safety node will ever pass. wz is always 0
+# (humanoid2 v1 does not turn; the operator's hip yaw is not mapped).
+episode_s: 20.0
+walk_window_s: [4.0, 12.0]       # steady tracking window (2 s after the walk command starts)
+stop_at_s: 12.0                  # command -> zero
+hold_window_s: [14.0, 20.0]      # after stop: drift window
+velocity:
+  stand:    [[0, 0.0, 0.0, 0.0]]
+  forward:  [[0, 0.0, 0.0, 0.0], [2, 0.3, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  backward: [[0, 0.0, 0.0, 0.0], [2, -0.3, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  left:     [[0, 0.0, 0.0, 0.0], [2, 0.0, 0.2, 0.0], [12, 0.0, 0.0, 0.0]]
+  right:    [[0, 0.0, 0.0, 0.0], [2, 0.0, -0.2, 0.0], [12, 0.0, 0.0, 0.0]]
+
+# Upper body (waist 3, arms 14, neck 2 on G1+): never controlled by the walking policy. Driven by the existing
+# generator (humanoid_rl/disturbance.py: inside the safety.yaml limits, under the speed caps). 'still' = the G1+ stand
+# pose (mjcf.stand_pose(), elbows 0.3 rad), held by the upper-body position actuators.
+upper_body:
+  still:            {kind: hold_default}
+  random_goals:     {kind: random_goals, seeds: [3100, 3101, 3102, 3103, 3104], max_speed_fraction: 1.0}
+  arms_forward_hold:
+    kind: scripted
+    keys: [[0, {}], [3, {left_shoulder_pitch_joint: -1.5, right_shoulder_pitch_joint: -1.5, left_elbow_joint: 1.5, right_elbow_joint: 1.5}]]
+  one_arm_wave:     # repeated every 2 s, like a person waving while stepping
+    kind: scripted
+    keys: [[0, {}], [3, {right_shoulder_roll_joint: lo, right_elbow_joint: 0.5}], [4, {right_shoulder_roll_joint: lo, right_elbow_joint: 1.5}], [5, {right_shoulder_roll_joint: lo, right_elbow_joint: 0.5}], [6, {right_shoulder_roll_joint: lo, right_elbow_joint: 1.5}], [7, {right_shoulder_roll_joint: lo, right_elbow_joint: 0.5}], [8, {right_shoulder_roll_joint: lo, right_elbow_joint: 1.5}], [10, {}]]
+  waist_yaw_sweep:
+    kind: scripted
+    keys: [[0, {}], [3, {waist_yaw_joint: hi}], [5, {waist_yaw_joint: lo}], [7, {waist_yaw_joint: hi}], [9, {waist_yaw_joint: lo}], [11, {}]]
+  bow_hold:
+    kind: scripted
+    keys: [[0, {}], [3, {waist_pitch_joint: hi}], [10, {}]]
+
+seeds:
+  nominal_still: [3000, 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009]   # x every velocity schedule
+  nominal_moving: [3010, 3011, 3012, 3013, 3014]       # x every velocity schedule x every profile except 'still'
+  randomised: [3200, 3201, 3202, 3203, 3204, 3205, 3206, 3207, 3208, 3209]   # x every velocity schedule x {still, random_goals}
