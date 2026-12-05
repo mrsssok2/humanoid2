@@ -22,3 +22,12 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
 ## Score (after the box run)
     .venv-train/bin/python scripts/walk_s0.py gate --policy s2 --policy-json RUN/export_selected/policy.json \
         --model g1pluswalk --set src/humanoid_rl/eval/walk_heldout_v2.yaml --out docs/results/data/walk_s2/heldout_v2.json
+
+## Result of the first S2 run (2026-12-05): DEV FAIL, held-out NOT run
+- Box run: RTX 4090, 202.3M steps (s2_w1). Box selection step crashed (INC-0076, fixed); re-run on the laptop.
+- CPU adapter observation lag found and fixed (INC-0077); DEV re-scored with the fixed adapter:
+  every checkpoint 159744000..202342400 falls in 84/84 DEV episodes, direction correct 0 %. Rule pick: 000159744000
+  (rank [19, 48, 150.95]) - it is still a FAIL. Data: docs/results/data/walk_s2/.
+- Root cause (INC-0078): the policy is a stand-still policy that does not walk even in its own MJX training env;
+  CPU MuJoCo reproduces MJX (same solver settings, closed loop <= 0.007 rad). Why training converged there: open.
+- walk_heldout_v2.yaml stays UNUSED (one shot). No retrain without the user's OK.

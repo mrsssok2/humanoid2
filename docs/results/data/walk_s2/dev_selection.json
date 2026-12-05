@@ -1,0 +1,183 @@
+{
+ "set": "walk_dev.yaml (DEV, CPU MuJoCo, G1+ walk model)",
+ "rows": [
+  {
+   "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000159744000",
+   "rank_key": [
+    19,
+    48,
+    150.951
+   ],
+   "failed": [
+    "falls nominal_still",
+    "falls nominal_moving",
+    "fall rate randomised",
+    "direction correct nominal_still",
+    "vx rms max nominal_still",
+    "vy rms max nominal_still",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "stand drift max nominal_still",
+    "leg clamp fraction nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "leg clamp fraction nominal_moving"
+   ]
+  },
+  {
+   "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000170393600",
+   "rank_key": [
+    20,
+    48,
+    151.059
+   ],
+   "failed": [
+    "falls nominal_still",
+    "falls nominal_moving",
+    "fall rate randomised",
+    "direction correct nominal_still",
+    "vx rms max nominal_still",
+    "vy rms max nominal_still",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "stand drift max nominal_still",
+    "leg clamp fraction nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "leg clamp fraction nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000181043200",
+   "rank_key": [
+    20,
+    48,
+    151.062
+   ],
+   "failed": [
+    "falls nominal_still",
+    "falls nominal_moving",
+    "fall rate randomised",
+    "direction correct nominal_still",
+    "vx rms max nominal_still",
+    "vy rms max nominal_still",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "stand drift max nominal_still",
+    "leg clamp fraction nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "leg clamp fraction nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000191692800",
+   "rank_key": [
+    20,
+    48,
+    151.103
+   ],
+   "failed": [
+    "falls nominal_still",
+    "falls nominal_moving",
+    "fall rate randomised",
+    "direction correct nominal_still",
+    "vx rms max nominal_still",
+    "vy rms max nominal_still",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "stand drift max nominal_still",
+    "leg clamp fraction nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "leg clamp fraction nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000202342400",
+   "rank_key": [
+    20,
+    48,
+    137.968
+   ],
+   "failed": [
+    "falls nominal_still",
+    "falls nominal_moving",
+    "fall rate randomised",
+    "direction correct nominal_still",
+    "vx rms max nominal_still",
+    "vy rms max nominal_still",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "stand drift max nominal_still",
+    "leg clamp fraction nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "leg clamp fraction nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  }
+ ],
+ "best": {
+  "ckpt": "/home/mahadev/projects/humanoid2/rl_runs/s2/s2_w1/s000/000159744000",
+  "rank_key": [
+   19,
+   48,
+   150.951
+  ],
+  "failed": [
+   "falls nominal_still",
+   "falls nominal_moving",
+   "fall rate randomised",
+   "direction correct nominal_still",
+   "vx rms max nominal_still",
+   "vy rms max nominal_still",
+   "heading drift max nominal_still",
+   "stop settle max nominal_still",
+   "stop hold drift max nominal_still",
+   "stand drift max nominal_still",
+   "leg clamp fraction nominal_still",
+   "direction correct nominal_moving",
+   "vx rms max nominal_moving",
+   "vy rms max nominal_moving",
+   "heading drift max nominal_moving",
+   "stop settle max nominal_moving",
+   "stop hold drift max nominal_moving",
+   "stand drift max nominal_moving",
+   "leg clamp fraction nominal_moving"
+  ]
+ }
+}
