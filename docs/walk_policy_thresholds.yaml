@@ -18,8 +18,11 @@ harness_check:                   # NOT the gate: our runner must reproduce Unitr
 sim:                             # the gate itself
   model: src/humanoid_description/mjcf/g1_plus.xml   # our generated G1+ (31 DoF), unmodified; floor contacts as generated
   physics: mujoco cpu, gravity -9.81, timestep 0.002, policy 50 Hz (10 physics steps)
-  leg_targets_through_safety: true   # every leg target goes through the safety leg clamp (safety.yaml legs: limits +
-                                     # speed caps), exactly as deployed; the policy never bypasses it
+  leg_targets_through_safety: true   # every leg target goes through the safety leg clamp, exactly as deployed; the
+                                     # policy never bypasses it. Since 2026-12-05 (user decision, INC-0074) the deployed
+                                     # rl_walk_policy path uses safety.yaml rl_walk_policy_legs (speed caps = URDF actuator
+                                     # limits) with the tightened `legs` position limits; S0 (Unitree) ran with the
+                                     # kinematic `legs` caps.
   initial_state: G1+ stand keyframe, zero velocity; policy phase clock and LSTM state start at 0
 
 fall:                            # same definition as stage 1: pelvis height < 0.45 m OR torso tilt > 0.9 rad OR a non-foot floor contact

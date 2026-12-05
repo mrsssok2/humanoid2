@@ -157,9 +157,9 @@ def make_gate():
     from humanoid_common.kinematics import URDFModel
     from humanoid_common.paths import G1PL_URDF
     from humanoid_safety.config import load_safety_config
-    from humanoid_safety.leg_gate import LegGate, leg_limits
+    from humanoid_safety.leg_gate import rl_walk_leg_gate
     cfg = load_safety_config()
-    return LegGate(cfg, leg_limits(cfg, URDFModel(G1PL_URDF)), rate_hz=1.0 / up.CTRL_DT)
+    return rl_walk_leg_gate(cfg, URDFModel(G1PL_URDF), rate_hz=1.0 / up.CTRL_DT)
 
 
 def run_episode(kind, rows, episode_s, ub_spec=None, ub_seed=1000, dr: DR | None = None, gate=True,
