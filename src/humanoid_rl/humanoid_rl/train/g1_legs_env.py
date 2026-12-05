@@ -258,9 +258,13 @@ class G1LegsJoystick(g1j.Joystick):
         return info
 
     # ------------------------------------------------------------------ env api
+    def _base_reset(self, rng):
+        """Playground's Joystick.reset (G1PlusWalk overrides it: its noise size is hard-coded to 29 joints)."""
+        return g1j.Joystick.reset(self, rng)
+
     def reset(self, rng):
         rng, k_ub = jax.random.split(rng)
-        state = super().reset(rng)
+        state = self._base_reset(rng)
         info = dict(state.info)
         info["last_act"] = jp.zeros(12)
         info["last_last_act"] = jp.zeros(12)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stage-1 run on a rented GPU box (after scripts/cloud_setup.sh). The box bills from the moment it starts:
-#   bash ~/humanoid/scripts/cloud_run_stage1.sh --price-per-h PRICE [--currency INR|USD] [--usd-inr 93]
+#   bash ~/humanoid2/scripts/cloud_run_stage1.sh --price-per-h PRICE [--currency INR|USD] [--usd-inr 93]
 #        [--variant v3 | --variants v4a,v4b,v4c [--pilot-steps 20e6]] [--init-from DIR] [--target-steps 120e6]
 #        [--num-envs 4096] [--spent-inr 0] [--yes] [--heldout]
 # --variants LIST = PILOT SWEEP (scripts/rl_sweep_stage1.py): every variant trained --pilot-steps, DEV eval of each,
@@ -28,8 +28,8 @@ set -uo pipefail
 if [ -z "${BASE:-}" ]; then
   if [ -d /home/jovyan ] && [ -w /home/jovyan ]; then BASE=/home/jovyan; else BASE=$HOME; fi
 fi
-WORK=${WORK:-$BASE/humanoid}
-VENV=${VENV:-$BASE/humanoid-venv}
+WORK=${WORK:-$BASE/humanoid2}
+VENV=${VENV:-$BASE/humanoid2-venv}
 # the environment cloud_setup.sh verified the GPU with (LD_LIBRARY_PATH, no user site, no PYTHONPATH)
 if [ -f "$VENV/humanoid_env.sh" ]; then . "$VENV/humanoid_env.sh"; fi
 PY="$VENV/bin/python"

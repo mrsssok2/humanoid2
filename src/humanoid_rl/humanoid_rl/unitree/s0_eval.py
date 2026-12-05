@@ -35,8 +35,23 @@ N_SUB = 10                       # 0.002 s physics, 50 Hz policy
 FALL_Z, FALL_TILT = 0.45, 0.9    # thresholds yaml `fall` definition (same as stage 1)
 
 
-def load_sets():
-    return yaml.safe_load(HELDOUT.read_text()), yaml.safe_load(THRESH.read_text())
+def load_sets(set_path=None):
+    return yaml.safe_load(Path(set_path or HELDOUT).read_text()), yaml.safe_load(THRESH.read_text())
+
+
+def rank_key(checks):
+    """Checkpoint ranking (lower is better): (failed checks, falls, sum of value / limit over numeric checks)."""
+    failed = sum(not c["pass_"] for c in checks)
+    falls = sum(int(str(c["value"]).split("/")[0]) for c in checks if c["check"].startswith("falls "))
+    ratio = 0.0
+    for c in checks:
+        try:
+            v, lim = float(c["value"]), float(c["limit"])
+        except (TypeError, ValueError):
+            continue
+        if lim > 0 and "direction" not in c["check"]:
+            ratio += min(v / lim, 10.0) if math.isfinite(v) else 10.0
+    return failed, falls, round(ratio, 4)
 
 
 def schedule(rows, t):
@@ -79,6 +94,9 @@ class Robot:
         self.kind = kind
         if kind == "g1stock":
             self.model = mujoco.MjModel.from_binary_path(str(G1STOCK_MJB))
+        elif kind == "g1pluswalk":                       # S2 / S4 model (needs mujoco_playground: .venv-train)
+            from humanoid_rl.walkmodel import load_model
+            self.model = load_model()
         else:
             self.model = mujoco.MjModel.from_xml_path(str(UNITREE_SCENE if kind == "unitree" else G1PLUS))
         m = self.model
@@ -91,9 +109,9 @@ class Robot:
         if self.motor:
             self.frc = np.array([m.jnt_actfrcrange[m.joint(n).id] for n in LEG_JOINTS])
         self.up_names, self.up_a, self.up_q = [], np.zeros(0, int), np.zeros(0, int)
-        if kind in ("g1plus", "g1stock"):
+        if kind in ("g1plus", "g1stock", "g1pluswalk"):
             from humanoid_rl.disturbance import UPPER_BODY
-            self.up_names = list(UPPER_BODY) if kind == "g1plus" else list(UPPER_BODY[:17])   # stock G1: no neck
+            self.up_names = list(UPPER_BODY) if kind != "g1stock" else list(UPPER_BODY[:17])   # stock G1: no neck
             self.up_a = np.array([act_of[m.joint(n).id] for n in self.up_names])
             self.up_q = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.up_names])
             if set(self.leg_a) & set(self.up_a):
@@ -118,7 +136,7 @@ class Robot:
             m.actuator_biasprm[self.leg_a, 1] = -self.kp0 * dr.kp_scale
 
     def reset(self, data):
-        if self.kind in ("g1plus", "g1stock"):
+        if self.kind in ("g1plus", "g1stock", "g1pluswalk"):
             key = "stand" if self.kind == "g1plus" else "knees_bent"
             mujoco.mj_resetDataKeyframe(self.model, data, self.model.keyframe(key).id)
         else:                                         # as deploy_mujoco.py: model default state
@@ -211,7 +229,7 @@ class V4aAdapter:
     name = "stage1_v4a"
 
     def __init__(self, policy_json=ROOT / "rl_runs/v4a/policy.json",
-                 defaults_json=ROOT / "src/humanoid_rl/config/live_defaults_v4a.json"):
+                 defaults_json=ROOT / "src/humanoid_rl/config/live_defaults_v4a.json", phase_restart=None):
         import json
         from humanoid_rl.runtime.live_obs import PhaseClock
         self._PhaseClock = PhaseClock
@@ -226,6 +244,11 @@ class V4aAdapter:
         if self.joints[:12] != list(LEG_JOINTS):
             raise ValueError("v4a leg order != LEG_JOINTS")
         self.scale, self.gait_freq = float(d["action_scale"]), float(d["gait_freq"])
+        # S2 (w1): the env restarts the clock at [0, pi] on the first walk command after a stand
+        self.phase_restart = bool(d.get("phase_restart_on_walk", False)) if phase_restart is None else phase_restart
+        n_in = self.W[0].shape[0]
+        if n_in != 3 * 4 + 2 * len(self.joints) + 12 + 4:
+            raise ValueError(f"policy expects {n_in} inputs; defaults give {len(self.joints)} joints")
 
     def _mlp(self, x):
         h = (x - self.mean) / self.std
@@ -237,6 +260,7 @@ class V4aAdapter:
 
     def reset(self, rob, data):
         self.last = np.zeros(12)
+        self.prev_still = True
         self.clock = self._PhaseClock(up.CTRL_DT, self.gait_freq, freeze_at_zero_cmd=True)
         t0, _ = self.act(rob, data, np.zeros(3), 0.0)        # Playground: the first action comes from the reset state
         return t0
@@ -248,6 +272,10 @@ class V4aAdapter:
         a = self._mlp(obs)
         self.last = a
         self.clock.advance(cmd)
+        still = float(np.linalg.norm(cmd)) < 0.01
+        if self.phase_restart and self.prev_still and not still:
+            self.clock.phase = np.array([0.0, np.pi])
+        self.prev_still = still
         return self.default[:12] + self.scale * a, obs
 
 
@@ -263,11 +291,11 @@ def run_episode(kind, rows, episode_s, ub_spec=None, ub_seed=1000, dr: DR | None
     adapter = adapter or UnitreeAdapter(pol)
     T = int(round(episode_s / up.CTRL_DT))
     up_seq = None
-    if kind in ("g1plus", "g1stock"):
+    if kind in ("g1plus", "g1stock", "g1pluswalk"):
         from humanoid_rl.disturbance import Generator
         spec = {k: v for k, v in (ub_spec or {"kind": "hold_default"}).items() if k != "seeds"}
         up_seq = Generator(rob.up_names, seed=int(ub_seed), split="eval", **spec).sequence(T + 1, up.CTRL_DT)
-    g = make_gate() if (gate and kind == "g1plus") else None
+    g = make_gate() if (gate and kind in ("g1plus", "g1pluswalk")) else None
     target = adapter.reset(rob, data)
     pending = [np.asarray(target).copy()] * (dr.latency + 1)
     pushes = list(zip(dr.push_times, dr.push_dirs))

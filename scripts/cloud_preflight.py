@@ -53,7 +53,11 @@ def main():
     sys.path[:0] = [str(ROOT / f"src/{p}") for p in ("humanoid_rl", "humanoid_common", "humanoid_safety")]
     from humanoid_rl.train.g1_legs_env import G1LegsJoystick, default_config
     try:
-        e = G1LegsJoystick(config=default_config(variant))
+        if variant == "w1":                       # humanoid2 S2: G1+ walk model
+            from humanoid_rl.train.g1plus_walk_env import G1PlusWalk, default_config as walk_config
+            e = G1PlusWalk(config=walk_config(variant))
+        else:
+            e = G1LegsJoystick(config=default_config(variant))
         st = jax.jit(e.reset)(jax.random.PRNGKey(0))
         t0 = float(st.data.time)
         step = jax.jit(e.step)

@@ -2,7 +2,7 @@
 # One-time setup of a rented GPU box for RL phase 2 stage 1. Works on plain Ubuntu boxes (Vast.ai, Thunder) AND on
 # JupyterLab containers without SSH / sudo (E2E TIR "PyTorch" image: only /home/jovyan survives a restart).
 # No secrets: the repo is public; nothing here logs in anywhere.
-#   bash cloud_setup.sh            (or: curl -fsSL https://raw.githubusercontent.com/mrsssok2/humanoid/master/scripts/cloud_setup.sh | bash)
+#   bash cloud_setup.sh            (or: curl -fsSL https://raw.githubusercontent.com/mrsssok2/humanoid2/master/scripts/cloud_setup.sh | bash)
 # Everything goes under BASE (persistent): /home/jovyan when it exists and is writable, else $HOME (override: BASE=...).
 # Result: BASE/humanoid (repo), BASE/humanoid-venv (an ISOLATED venv, Python >= 3.12, the SAME pinned set as Colab cell 4:
 # requirements-train.txt = jax / jaxlib / jax-cuda12-plugin[with-cuda] / jax-cuda12-pjrt 0.12.1 with their OWN pip CUDA 12
@@ -14,11 +14,11 @@ set -euo pipefail
 if [ -z "${BASE:-}" ]; then
   if [ -d /home/jovyan ] && [ -w /home/jovyan ]; then BASE=/home/jovyan; else BASE=$HOME; fi
 fi
-REPO_URL=${REPO_URL:-https://github.com/mrsssok2/humanoid.git}
-TARBALL_URL=${TARBALL_URL:-https://codeload.github.com/mrsssok2/humanoid/tar.gz/refs/heads}
+REPO_URL=${REPO_URL:-https://github.com/mrsssok2/humanoid2.git}
+TARBALL_URL=${TARBALL_URL:-https://codeload.github.com/mrsssok2/humanoid2/tar.gz/refs/heads}
 BRANCH=${BRANCH:-master}
-WORK=${WORK:-$BASE/humanoid}
-VENV=${VENV:-$BASE/humanoid-venv}
+WORK=${WORK:-$BASE/humanoid2}
+VENV=${VENV:-$BASE/humanoid2-venv}
 die() { echo; echo ">>> SETUP FAILED: $* <<<"; exit 1; }
 # keep every cache / tool on the persistent disk, and keep the image's Python settings out of our venv
 export UV_INSTALL_DIR=$BASE/.local/bin UV_PYTHON_INSTALL_DIR=$BASE/.uv-python UV_CACHE_DIR=$BASE/.cache/uv

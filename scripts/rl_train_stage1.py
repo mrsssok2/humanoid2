@@ -87,10 +87,12 @@ def jax_compat():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt-dir", required=True)
-    ap.add_argument("--env", default="G1LegsFlat", choices=["G1LegsFlat", "G1JoystickFlatTerrain"])
+    ap.add_argument("--env", default="G1LegsFlat", choices=["G1LegsFlat", "G1JoystickFlatTerrain", "G1PlusWalk"],
+                    help="G1PlusWalk = humanoid2 S2: G1+ walk model, variant w1 (train/g1plus_walk_env.py)")
     ap.add_argument("--cpu-tiny", action="store_true", help="toy run on CPU: pipeline check only, no learning claimed")
     ap.add_argument("--clip-bank", default=None, help="npz (K, T, 17) of slowed training upper-body clips (optional)")
-    ap.add_argument("--variant", default="v1", choices=VARIANTS, help="env / reward variant (g1_legs_env.py)")
+    ap.add_argument("--variant", default="v1", choices=VARIANTS + ("w1",), help="env / reward variant (g1_legs_env.py; "
+                    "w1 = g1plus_walk_env.py)")
     ap.add_argument("--init-from", default=None, help="fine-tune: start from the newest checkpoint of this run dir")
     ap.add_argument("--timesteps", type=parse_steps, default=None, help="total (default: Playground's tuned value, 200M)")
     ap.add_argument("--num-envs", type=int, default=None)
@@ -148,7 +150,15 @@ def main():
     print(json.dumps(meta))
     # MINIMAL stage 1: stand (10 % zero commands, stand_still reward) + walk inside OUR envelope (= the eval's)
     over = {} if a.full_envelope else {"lin_vel_x": [-0.5, 0.5], "lin_vel_y": [-0.3, 0.3], "ang_vel_yaw": [-0.8, 0.8]}
-    if a.env == "G1LegsFlat":
+    randomizer = registry.get_domain_randomizer(base_env)
+    if a.env == "G1PlusWalk":                         # humanoid2 S2: the variant owns its command ranges (no `over`)
+        from humanoid_rl.train.g1plus_walk_env import G1PlusWalk, default_config as walk_config, domain_randomize_g1plus
+        if a.variant not in ("w1",):
+            sys.exit("--env G1PlusWalk needs --variant w1")
+        env = G1PlusWalk(config=walk_config(a.variant))
+        eval_env = G1PlusWalk(config=walk_config(a.variant))
+        randomizer = functools.partial(domain_randomize_g1plus, mj_model=env.mj_model)
+    elif a.env == "G1LegsFlat":
         import numpy as np
 
         from humanoid_rl.train.g1_legs_env import G1LegsJoystick, default_config
@@ -195,7 +205,7 @@ def main():
             make_policy, trained, metrics = ppo.train(
                 environment=env, eval_env=eval_env, network_factory=net, seed=a.seed + done,
                 progress_fn=progress_and_stop, policy_params_fn=probe.run if probe else (lambda *x: None),
-                wrap_env_fn=wrapper.wrap_for_brax_training, randomization_fn=registry.get_domain_randomizer(base_env),
+                wrap_env_fn=wrapper.wrap_for_brax_training, randomization_fn=randomizer,
                 save_checkpoint_path=str(session), restore_checkpoint_path=restore, restore_params=init_params, **params)
         except EarlyStop as e:
             from brax.training import checkpoint

@@ -1,0 +1,27 @@
+# DEV walking set for S2 (TUNABLE: checkpoint selection on the box and any local iteration). Not a held-out set: S2 is
+# scored on walk_heldout_v2.yaml (independent author, committed before scoring). Seeds 2000..2999 only. Same format and
+# scoring as walk_heldout.yaml (humanoid_rl.unitree.s0_eval), thresholds docs/walk_policy_thresholds.yaml.
+episode_s: 20.0
+walk_window_s: [4.0, 12.0]
+stop_at_s: 12.0
+hold_window_s: [14.0, 20.0]
+velocity:
+  stand:      [[0, 0.0, 0.0, 0.0]]
+  fwd_slow:   [[0, 0.0, 0.0, 0.0], [2, 0.15, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  fwd:        [[0, 0.0, 0.0, 0.0], [2, 0.3, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  back:       [[0, 0.0, 0.0, 0.0], [2, -0.25, 0.0, 0.0], [12, 0.0, 0.0, 0.0]]
+  left:       [[0, 0.0, 0.0, 0.0], [2, 0.0, 0.2, 0.0], [12, 0.0, 0.0, 0.0]]
+  right_slow: [[0, 0.0, 0.0, 0.0], [2, 0.0, -0.12, 0.0], [12, 0.0, 0.0, 0.0]]
+upper_body:
+  still:        {kind: hold_default}
+  random_goals: {kind: random_goals, seeds: [2100, 2101, 2102], max_speed_fraction: 1.0}
+  arms_up_hold:
+    kind: scripted
+    keys: [[0, {}], [3, {left_shoulder_pitch_joint: -2.0, right_shoulder_pitch_joint: -2.0}], [9, {}]]
+  waist_roll_sweep:
+    kind: scripted
+    keys: [[0, {}], [3, {waist_roll_joint: hi}], [5, {waist_roll_joint: lo}], [7, {waist_roll_joint: hi}], [9, {}]]
+seeds:
+  nominal_still: [2000, 2001]
+  nominal_moving: [2010, 2011]
+  randomised: [2200, 2201, 2202]
