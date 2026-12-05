@@ -39,7 +39,7 @@ received its own stop and dropped to idle, and the safety node could have seen t
 and stayed blocked. It now relies on the safety node's cancel-and-hold on every mode change.
 
 ## Image
-`docker/ros/Dockerfile` → `humanoid/ros:jazzy` (separate from the Gurdy images). Size/time estimates are in
+`docker/ros/Dockerfile` → `humanoid2/ros:jazzy` (separate from the Gurdy images). Size/time estimates are in
 docker/README.md: ~4.5–5.5 GB, ~10–25 min, not measured. `compose.yaml`: services `sim` (WSLg/d3d12, UDP
 9871 published) and `mock` (no GPU), `ROS_DOMAIN_ID=43`, LOCALHOST discovery, 6 GB memory limit.
 

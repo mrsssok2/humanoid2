@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 POLICY=${1:?usage: rl_loop_check.sh POLICY_JSON [OUT]}; OUT=${2:-rl_runs/live/diag/ros_loop}
-NAME=humanoid_rl_loop_check
+NAME=humanoid2_rl_loop_check
 mkdir -p "$OUT"
 FLAGS=$OUT/flags.yaml
 python3 - "$FLAGS" <<'PY'

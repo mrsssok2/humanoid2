@@ -1,12 +1,12 @@
-# Humanoid (Project 5). One image, two services. Run ONE at a time (CLAUDE.md rule 4; the GPU is shared).
+# humanoid2 (copy of Project 5). One image, two services. Run ONE at a time (CLAUDE.md rule 4; the GPU is shared).
 #   docker compose build sim                     # first time (see docker/README.md for size / time)
 #   docker compose run --rm sim bash             # shell; colcon build; ros2 launch humanoid_bringup sim.launch.py
 #   docker compose run --rm mock bash            # no Gazebo, no GPU: mock hardware (mock:=true)
 #   scripts/day1_gazebo_checks.sh list           # the day-1 checks
-name: humanoid
+name: humanoid2
 
 x-common: &common
-  image: humanoid/ros:jazzy
+  image: humanoid2/ros:jazzy
   volumes:
     - .:/home/ubuntu/humanoid
   mem_limit: 6g
@@ -15,7 +15,7 @@ x-common: &common
   tty: true
 
 x-env: &env
-  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-43}                       # != Gurdy's 42
+  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-44}                       # humanoid = 43, Gurdy = 42
   ROS_AUTOMATIC_DISCOVERY_RANGE: ${ROS_DISCOVERY_RANGE:-LOCALHOST}
   HUMANOID_FLAGS: ${HUMANOID_FLAGS:-/home/ubuntu/humanoid/config/features.yaml}
 

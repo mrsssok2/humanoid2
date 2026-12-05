@@ -8,14 +8,14 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 MODE=gazebo; POLICY=${1:?usage: rl_display_check.sh POLICY_JSON}; SVC=sim
-NAME=humanoid_rl_display_check
+NAME=humanoid2_rl_display_check
 OUT=docs/results/data/rl_live/display
 # DISPLAY_WORLD=true / DISPLAY_WALL=true: RTF diagnostics (launch rl_display_world / rl_display_wall_clock).
 # OUT_SUFFIX=x: results in <out>_x.
 # REPLAY=stream.npz (DIAGNOSTIC): no policy / MuJoCo node; the probe replays a recorded MuJoCo state stream
 # (scripts/rl_record_stream.py) into the safety node's display path, to see whether the display path alone loads Gazebo.
-RL_SIM=true; PROBE_ARGS=""; LOCK_NAME=humanoid:rl_display_check
-if [ -n "${REPLAY:-}" ]; then RL_SIM=false; PROBE_ARGS=$REPLAY; OUT=docs/results/data/rl_live/display_replay; LOCK_NAME=humanoid:rl_display_replay; fi
+RL_SIM=true; PROBE_ARGS=""; LOCK_NAME=humanoid2:rl_display_check
+if [ -n "${REPLAY:-}" ]; then RL_SIM=false; PROBE_ARGS=$REPLAY; OUT=docs/results/data/rl_live/display_replay; LOCK_NAME=humanoid2:rl_display_replay; fi
 RUN_TIMEOUT=${RUN_TIMEOUT:-900}
 OUT=$OUT${OUT_SUFFIX:+_$OUT_SUFFIX}
 mkdir -p "$OUT"

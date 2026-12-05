@@ -31,7 +31,7 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
 10. **Process control.** Never use pkill / killall / kill with broad patterns. Only kill exact PIDs you started
    yourself and have just verified with `ps -o pid,ppid,etime,cmd -p PID`. Never touch processes of another project,
    an overnight run, or the GPU lock holder (`scripts/gpu_lock.sh status`); stop our sessions by their own PID / container
-   name (`docker rm -f humanoid_*` only for containers we started).
+   name (`docker rm -f humanoid2_*` only for containers we started; never `humanoid_*`: those belong to ~/projects/humanoid).
 7. **Licences:** Unitree descriptions are BSD-3 (keep `LICENSE` + attribution). HumanML3D / AMASS and models
    trained on them (T2M-GPT, MoMask) are **research / non-commercial only** — never ship them in a
    commercial build, never commit their data or weights. Meshes are fetched by
@@ -81,7 +81,7 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
   Training = Colab / RunPod only (`notebooks/rl_phase2_colab.ipynb`, `scripts/runpod_train.sh`), never the shared GPU.
   Mocap data lives in `data/mocap/` (git-ignored): never commit data, retargeted clips or weights derived from LAFAN1
   (CC BY-NC-ND). See docs/rl_phase2_plan.md; thresholds pre-registered in docs/rl_phase2_thresholds.yaml.
-- `docker/ros/Dockerfile` + `compose.yaml` — image `humanoid/ros:jazzy` (never reuse/modify gurdy images).
+- `docker/ros/Dockerfile` + `compose.yaml` — image `humanoid2/ros:jazzy`, compose project `humanoid2`, ROS_DOMAIN_ID 44 (never reuse/modify the humanoid or gurdy images; `test_docker_names.py`).
   `scripts/day1_gazebo_checks.sh all` — day-1 checks (one command; see `docs/day1_runbook.md`), thresholds
   pre-registered in `docs/day1_thresholds.yaml`.
 - `third_party/` — git-ignored clones of upstream repos (sparse).

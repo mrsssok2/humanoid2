@@ -14,7 +14,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 POLICY=${POLICY:-rl_runs/stage2_final_20261201/stage2_v4a/pilot20m_scb/export/policy.json}
-DURATION=${DURATION:-300}; GUI=${GUI:-true}; NAME=humanoid_rl_webcam
+DURATION=${DURATION:-300}; GUI=${GUI:-true}; NAME=humanoid2_rl_webcam
 OUT=rl_runs/live/webcam/$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p "$OUT"
 python3 - "$OUT/flags.yaml" <<'PY'
@@ -34,7 +34,7 @@ cleanup() { timeout 20 docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap 'echo "stopping: removing $NAME"; [ -n "${PID:-}" ] && kill -TERM -- -"$PID" 2>/dev/null; cleanup; exit 130' INT TERM
 source scripts/gpu_lock.sh
 echo "== waiting for the shared GPU lock: $(gpu_lock_status)"
-gpu_lock_acquire "humanoid:rl_webcam_dryrun" 0 || { echo "GPU lock busy"; exit 1; }
+gpu_lock_acquire "humanoid2:rl_webcam_dryrun" 0 || { echo "GPU lock busy"; exit 1; }
 echo "== up to $((DURATION + 120)) s; output $OUT"
 SYNTH_CMD=""
 [ "${SYNTH:-0}" = 1 ] && SYNTH_CMD="(sleep 25; python3 scripts/landmark_stream.py synth --seconds $DURATION --fps 30 --noise 0.0005 > $OUT/synth.log 2>&1 &)"

@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 MODE=${1:-gazebo}
 case $MODE in gazebo) SVC=sim; ARGS="mock:=false"; PROBE_ARGS="--gazebo";; mock) SVC=mock; ARGS="mock:=true"; PROBE_ARGS="";;
   *) echo "usage: $0 gazebo|mock"; exit 2;; esac
-NAME=humanoid_walk_check
+NAME=humanoid2_walk_check
 OUT=docs/results/data/walk1/$MODE
 RUN_TIMEOUT=${RUN_TIMEOUT:-900}
 mkdir -p "$OUT"
@@ -50,7 +50,7 @@ if [ "$MODE" = gazebo ]; then
     [ $LOCK_T -gt 0 ] || { echo "not started: too late for DEADLINE $DEADLINE (needs ${RUN_TIMEOUT}s)"; exit 1; }
   fi
   echo "== waiting for the shared GPU lock (max ${LOCK_T}s; 0 = forever): $(gpu_lock_status)"
-  gpu_lock_acquire "humanoid:walk_hand_check" "$LOCK_T" || { echo "not started: GPU lock busy"; exit 1; }
+  gpu_lock_acquire "humanoid2:walk_hand_check" "$LOCK_T" || { echo "not started: GPU lock busy"; exit 1; }
   if [ -n "$(timeout 5 docker ps -q)" ]; then
     echo "note: other containers running while we hold the lock: $(timeout 5 docker ps --format '{{.Names}}' | tr '\n' ' ')"
   fi

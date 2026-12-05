@@ -11,7 +11,7 @@
 # Windows: body_cam.py --camera 0 --host 127.0.0.1 (UDP 9871 published with --service-ports). Logs: docs/results/data/live2/.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-NAME=humanoid_live2
+NAME=humanoid2_live2
 OUT=docs/results/data/${LIVE_DIR:-live2}
 LEGS=${LEGS:-0}
 FULL=${FULL:-0}
@@ -36,7 +36,7 @@ source scripts/gpu_lock.sh
 KILL_AT=$(TZ=Asia/Kolkata date -d "today $DEADLINE" +%s)
 LEFT=$(( KILL_AT - $(date +%s) ))
 [ $LEFT -gt 300 ] || { echo "too close to DEADLINE $DEADLINE"; exit 1; }
-gpu_lock_acquire "humanoid:live_walk_session" $(( LEFT - 300 )) || { echo "GPU lock busy"; exit 1; }
+gpu_lock_acquire "humanoid2:live_walk_session" $(( LEFT - 300 )) || { echo "GPU lock busy"; exit 1; }
 LEFT=$(( KILL_AT - $(date +%s) ))
 echo "session up to $DEADLINE IST (${LEFT}s); logs in $OUT"
 setsid timeout --kill-after=10 "$LEFT" docker compose run --rm -T --service-ports --name "$NAME" sim bash -c "

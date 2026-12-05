@@ -7,7 +7,7 @@ Day-1 run, 2026-11-27: 01_build failed inside the container in 0.5 s, but the sc
   * single steps (`... 01_build`) exit non-zero when a step fails;
   * `... from STEP` = preflight (gate), take the GPU lock, then STEP .. the last step (gates stop the run);
   * SIGINT to the foreground process group (= Ctrl+C) or SIGTERM to the script: the running step is killed
-    (even if it ignores INT/TERM), `docker rm -f humanoid_day1` runs, the GPU lock line is removed, and the
+    (even if it ignores INT/TERM), `docker rm -f humanoid2_day1` runs, the GPU lock line is removed, and the
     script exits (130 / 143) within 5 s.
 No Docker here: the script runs on a copy of the repo skeleton with fake `docker`, `nvidia-smi` and `free`
 first on PATH. A fake step can fail, read stdin until EOF, or hang ignoring INT/TERM.
@@ -26,7 +26,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / "scripts/day1_gazebo_checks.sh"
-NAME = "humanoid_day1"
+NAME = "humanoid2_day1"
 LOCK_FREE = "| _(none)_ | | | |"
 
 FAKE_DOCKER = r"""#!/usr/bin/env bash

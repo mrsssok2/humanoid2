@@ -1,6 +1,6 @@
 # Humanoid (Project 5) simulation / ROS image: ROS 2 Jazzy + Gazebo Harmonic (ros_gz) + ros2_control +
 # gz_ros2_control + controllers + the Python deps of the humanoid_* packages. Ubuntu 24.04 (noble).
-# Own image name (humanoid/ros:jazzy): it never reuses or modifies other projects' images.
+# Own image name (humanoid2/ros:jazzy): it never reuses or modifies other projects' images.
 # Written 2026-11-27, NOT built yet. Size/time notes: docker/README.md.
 FROM ros:jazzy-ros-base
 

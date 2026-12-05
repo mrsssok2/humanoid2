@@ -10,7 +10,7 @@
 # everything (container removed, lock released). Output: rl_runs/web/<UTC stamp>/ (git-ignored).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-PORT=${PORT:-8765}; GAZEBO=${GAZEBO:-0}; GUI=${GUI:-true}; NAME=humanoid_web
+PORT=${PORT:-8765}; GAZEBO=${GAZEBO:-0}; GUI=${GUI:-true}; NAME=humanoid2_web
 OUT=rl_runs/web/$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p "$OUT"
 python3 - "$OUT/flags.yaml" <<'PY'
@@ -35,7 +35,7 @@ fi
 if [ "$GAZEBO" = 1 ]; then
   source scripts/gpu_lock.sh
   echo "== Gazebo: waiting for the shared GPU lock: $(gpu_lock_status)"
-  gpu_lock_acquire "humanoid:web_ui" 0 || { echo "not started: GPU lock busy"; exit 1; }
+  gpu_lock_acquire "humanoid2:web_ui" 0 || { echo "not started: GPU lock busy"; exit 1; }
   SVC=sim; ARGS="mock:=false gui:=$GUI"
 else
   SVC=mock; ARGS="mock:=true"

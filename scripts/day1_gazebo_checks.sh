@@ -24,7 +24,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT=docs/results/data/day1
 SUMMARY=$OUT/summary.txt
-NAME=humanoid_day1
+NAME=humanoid2_day1
 mkdir -p "$OUT"
 
 STEPS=(00_preflight 00_image 01_build 02_unit_in_image 03_mock_hw 04_spawn 05_builtin_clips 06_pose_stream 07_safety_gate 08_stop 09_rtf)
@@ -138,11 +138,11 @@ step_00_preflight() {  # [gate] host only, nothing started: Docker free, GPU fre
   else result 00_preflight FAIL "${why% }"; return 1; fi
 }
 
-step_00_image() {      # [gate] build (or reuse cached layers of) humanoid/ros:jazzy; ~10-25 min the first time
+step_00_image() {      # [gate] build (or reuse cached layers of) humanoid2/ros:jazzy; ~10-25 min the first time
   local dir=$OUT/00_image t0=$SECONDS; rm -rf "$dir"; mkdir -p "$dir"
   : > "$dir/console.log"
   if bg_run "$dir/console.log" 3600 docker compose build sim; then
-    result 00_image PASS "humanoid/ros:jazzy $(timeout 10 docker images humanoid/ros:jazzy --format '{{.Size}}') in $((SECONDS - t0)) s"
+    result 00_image PASS "humanoid2/ros:jazzy $(timeout 10 docker images humanoid2/ros:jazzy --format '{{.Size}}') in $((SECONDS - t0)) s"
   else result 00_image FAIL "docker compose build failed or timed out (see $dir/console.log)"; return 1; fi
 }
 
