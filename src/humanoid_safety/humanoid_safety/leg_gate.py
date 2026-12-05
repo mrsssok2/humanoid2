@@ -33,9 +33,12 @@ class LegCmd:
 
 
 class LegGate:
-    def __init__(self, cfg, limits: dict, rate_hz: float):
+    def __init__(self, cfg, limits: dict, rate_hz: float, caps: dict | None = None):
+        """caps: {leg joint: rad/s}; None = the kinematic `legs` caps (safety.yaml legs.velocity_caps_rad_s)."""
         self.limits = {n: limits[n] for n in LEG_JOINTS}
-        self.step_max = {n: next(v for g, v in cfg.leg_velocity_caps.items() if g in n) / rate_hz for n in LEG_JOINTS}
+        if caps is None:
+            caps = {n: next(v for g, v in cfg.leg_velocity_caps.items() if g in n) for n in LEG_JOINTS}
+        self.step_max = {n: caps[n] / rate_hz for n in LEG_JOINTS}
         self.timeout = cfg.leg_stale_timeout_s
         self.last = None
 
@@ -66,3 +69,10 @@ class LegGate:
             q[n] = c
         self.last = q
         return LegCmd(dict(q), status)
+
+
+def rl_walk_leg_gate(cfg, model, rate_hz: float) -> LegGate:
+    """Gate for the DYNAMIC walking policy ONLY (flag rl_walk_policy): speed caps = safety.yaml rl_walk_policy_legs (the
+    G1+ URDF actuator limits), positions = the same tightened leg limits as every other leg source."""
+    return LegGate(cfg, leg_limits(cfg, model), rate_hz, caps=cfg.rl_walk_leg_caps)
+

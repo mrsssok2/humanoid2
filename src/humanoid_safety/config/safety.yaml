@@ -56,3 +56,15 @@ full_body:
   max_yaw_rad: 1.0
   z_range_m: [-0.40, 0.35]
   stale_timeout_s: 0.3
+
+# DYNAMIC walking-policy leg profile: flag rl_walk_policy ONLY (humanoid2; user decision 2026-12-05; INC-0072, INC-0074).
+# Nothing else reads it: the kinematic leg animation, the full-body emulator and stage 2 keep `legs` above (unchanged).
+# Values = the G1+ URDF actuator limits (src/humanoid_description/urdf/upstream/g1_pl.urdf <limit velocity= effort=>),
+# copied, NOT tuned to make a policy pass; written before any gate run that uses them.
+# Reason: a balancing policy has to move its legs as fast as the motors can. Rate-limiting it to the kinematic caps
+# (5-6 rad/s) changed 21-29 % of its targets and made it walk off even on Unitree's own model (INC-0072). Positions
+# stay the tightened `legs.joint_limit_overrides` (not loosened); stale timeout = `legs.stale_timeout_s`.
+# Per joint TYPE (both legs): hip_pitch, hip_roll, hip_yaw, knee, ankle_pitch, ankle_roll.
+rl_walk_policy_legs:
+  velocity_caps_rad_s: {hip_pitch: 22.1, hip_roll: 22.1, hip_yaw: 34.9, knee: 22.1, ankle_pitch: 34.1, ankle_roll: 34.1}
+  effort_limits_nm:    {hip_pitch: 121.0, hip_roll: 121.0, hip_yaw: 77.0, knee: 121.0, ankle_pitch: 61.5, ankle_roll: 61.5}
