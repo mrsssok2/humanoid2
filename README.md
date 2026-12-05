@@ -1,4 +1,12 @@
-# Real-Time Human-to-Humanoid Motion Retargeting with Voice Control (Unitree G1)
+# humanoid2: webcam-driven physics walking for a Unitree G1 (built on humanoid)
+
+> **This is humanoid2**, a copy of [humanoid](https://github.com/mrsssok2/humanoid). Goal: the operator steps forward,
+> back, left or right in front of the webcam and the G1 walks that way under real physics (a learned locomotion policy);
+> standing still stops it. **Status: planning only, nothing of the physics walking is built or tested yet.** Everything
+> below describes what humanoid2 inherited from humanoid (walking there is kinematic).
+
+## Inherited from humanoid
+### Real-Time Human-to-Humanoid Motion Retargeting with Voice Control (Unitree G1)
 
 A webcam watches a person, and a simulated Unitree G1 humanoid copies them. This extends my
 [MediaPipe prosthetic hand](https://github.com/mrsssok2/robotic_prosthetic_hand) from one hand to the whole body.

@@ -1,7 +1,13 @@
-# Project 5 — Voice-controlled humanoid (ROS 2 Jazzy + Gazebo Harmonic)
+# humanoid2 — physics walking from the webcam (ROS 2 Jazzy + Gazebo Harmonic)
+
+This is **humanoid2**, a copy of `~/projects/humanoid` (Project 5). Goal: real physics walking driven by the webcam
+(operator steps forward / back / left / right -> G1 walks that way; stands still -> G1 stops). Everything else (arm /
+upper-body copy-me, safety node as the only publisher, stop always wins, dashboard, teach mode, voice) stays as in humanoid.
+`~/projects/humanoid` is a read-only reference: never edit, build in or run anything there.
 
 ## Hard rules
-1. **Scope:** work only inside `~/projects/humanoid`. Never read, write or run anything in `~/projects/gurdy3*`.
+1. **Scope:** work only inside `~/projects/humanoid2`. `~/projects/humanoid` is read-only reference (read, never edit,
+   build or run there). Never read, write or run anything in `~/projects/gurdy3*`.
 2. **Held-out tests first.** Any test that judges a result (accuracy, limits, safety, policy success) is
    committed *before* the code/run it judges. Never edit a held-out test to make a run pass; if a test is
    wrong, fix it in its own commit with a reason in the message, before re-running.
@@ -117,4 +123,4 @@ ROS-dependent code must import `rclpy` only in `*_node.py` files so the cores st
   converted once in `retarget/landmarks.py`; nothing else touches raw MediaPipe axes.
 - UDP ports: 9871 = humanoid landmark bridge (9870 belongs to the prosthetic-hand project).
 - Never modify `~/projects/robotic_prosthetic_hand` (read-only reference for the Windows bridge pattern).
-- Remote: `origin` = github.com/mrsssok2/humanoid. Commit locally; push only when asked.
+- Remote: `origin` = github.com/mrsssok2/humanoid2. Commit locally; push only when asked.
