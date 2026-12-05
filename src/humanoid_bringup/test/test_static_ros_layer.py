@@ -62,7 +62,7 @@ def test_compose():
     assert c["name"] == "humanoid2"
     for svc in ("sim", "mock"):
         assert svc in c["services"], svc
-        assert c["services"][svc]["image"].startswith("humanoid/")
+        assert c["services"][svc]["image"].startswith("humanoid2/")
     assert any("9871" in str(p) and "udp" in str(p) for p in c["services"]["sim"].get("ports", []))
 
 
