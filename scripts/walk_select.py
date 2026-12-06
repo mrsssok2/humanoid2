@@ -27,6 +27,7 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--last", type=int, default=5)
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--limit", type=int, default=None, help="DRY RUN ONLY: first N DEV episodes (selection is then void)")
     a = ap.parse_args()
     run = Path(a.run).resolve()
     t = load_train()
@@ -47,7 +48,7 @@ def main():
             r = subprocess.run([sys.executable, str(ROOT / "scripts/walk_s0.py"), "gate", "--policy", "s2",
                                 "--policy-json", str(d / "export/policy.json"), "--model", "g1pluswalk",
                                 "--set", str(ROOT / "src/humanoid_rl/eval/walk_dev.yaml"), "--out", str(out),
-                                "--jobs", str(a.jobs)], env={**os.environ, "JAX_PLATFORMS": "cpu", "CUDA_VISIBLE_DEVICES": ""},
+                                "--jobs", str(a.jobs)] + (["--limit", str(a.limit)] if a.limit else []), env={**os.environ, "JAX_PLATFORMS": "cpu", "CUDA_VISIBLE_DEVICES": ""},
                                capture_output=True, text=True)
             (d / "dev_cpu.log").write_text(r.stdout + r.stderr)
             if r.returncode != 0 or not out.exists():
@@ -63,7 +64,7 @@ def main():
     shutil.rmtree(sel, ignore_errors=True)
     shutil.copytree(run / "select" / Path(best["ckpt"]).name / "export", sel)
     (run / "selection.json").write_text(json.dumps(dict(set="walk_dev.yaml (DEV, CPU MuJoCo, G1+ walk model)",
-                                                        rows=rows, best=best), indent=1))
+                                                        limit=a.limit, rows=rows, best=best), indent=1))
     print("SELECTED", json.dumps(best))
 
 

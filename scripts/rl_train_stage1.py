@@ -108,9 +108,27 @@ def main():
                     "drift, eval_stage1_core.early_stop) and export the BEST probed checkpoint")
     ap.add_argument("--probe-patience", type=int, default=3)
     ap.add_argument("--probe-episode-s", type=float, default=None, help="probe episode length (default: the eval's)")
+    # S2 run 2 (G1PlusWalk only)
+    ap.add_argument("--curriculum", action="store_true", help="G1PlusWalk: easy -> full difficulty ramp (flag "
+                    "rl_walk_curriculum; g1plus_walk_env.with_curriculum); the eval env stays at full difficulty")
+    ap.add_argument("--curriculum-ramp", type=parse_steps, default=30_000_000, help="global steps to full difficulty")
+    ap.add_argument("--init-surgery", choices=["stock-to-g1plus"], default=None,
+                    help="--init-from is a STOCK-G1 legs checkpoint (e.g. v4a): widen its inputs to the G1+ obs "
+                    "(train/warmstart_g1plus.py)")
+    ap.add_argument("--s2-gate", action="store_true", help="pre-registered early stop (docs/walk_policy_thresholds.yaml "
+                    "s2_run2_early_stop): at the first checkpoint >= its at_steps, stop if not walking")
+    ap.add_argument("--s2-gate-at", type=parse_steps, default=None, help="DRY RUN ONLY (--cpu-tiny): gate step")
+    ap.add_argument("--s2-gate-episodes", type=int, default=None, help="DRY RUN ONLY (--cpu-tiny)")
+    ap.add_argument("--s2-gate-seconds", type=float, default=None, help="DRY RUN ONLY (--cpu-tiny)")
     a = ap.parse_args()
     if a.early_stop and not a.probe:
         ap.error("--early-stop needs --probe")
+    if (a.curriculum or a.init_surgery or a.s2_gate) and a.env != "G1PlusWalk":
+        ap.error("--curriculum / --init-surgery / --s2-gate are for --env G1PlusWalk")
+    if a.init_surgery and not a.init_from:
+        ap.error("--init-surgery needs --init-from")
+    if not a.cpu_tiny and (a.s2_gate_at is not None or a.s2_gate_episodes or a.s2_gate_seconds):
+        ap.error("the pre-registered gate numbers can only be overridden in a --cpu-tiny dry run")
 
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     import jax
@@ -155,8 +173,15 @@ def main():
         from humanoid_rl.train.g1plus_walk_env import G1PlusWalk, default_config as walk_config, domain_randomize_g1plus
         if a.variant not in ("w1", "w2"):
             sys.exit("--env G1PlusWalk needs --variant w1 or w2")
-        env = G1PlusWalk(config=walk_config(a.variant))
-        eval_env = G1PlusWalk(config=walk_config(a.variant))
+        from humanoid_common.flags import enabled
+        a.curriculum = a.curriculum or enabled("rl_walk_curriculum")
+        train_cfg = walk_config(a.variant)
+        if a.curriculum:
+            from humanoid_rl.train.g1plus_walk_env import with_curriculum
+            with_curriculum(train_cfg, num_envs=cfg.num_envs, ramp_steps=a.curriculum_ramp, start_steps=done)
+            meta["curriculum"] = dict(train_cfg.curriculum)
+        env = G1PlusWalk(config=train_cfg)
+        eval_env = G1PlusWalk(config=walk_config(a.variant))          # full difficulty
         randomizer = functools.partial(domain_randomize_g1plus, mj_model=env.mj_model)
     elif a.env == "G1LegsFlat":
         import numpy as np
@@ -187,6 +212,8 @@ def main():
         restore = newest_checkpoint(ckpt) if prev else None
         start_ckpt = restore or (str(abs_path(newest_checkpoint(a.init_from))) if a.init_from else None)
         probe = Probe(ckpt, a, done, session, start_ckpt) if a.probe else None
+        gate = S2Gate(ckpt, a, done, session) if a.s2_gate else None
+        hooks = [h.run for h in (probe, gate) if h is not None]
         init_params = None
         if not prev and a.init_from:                       # fine-tune from another run (same observation / action)
             from brax.training import checkpoint
@@ -195,21 +222,29 @@ def main():
                 sys.exit(f"--init-from: no checkpoint under {a.init_from}")
             init_params = checkpoint.load(src)[:3]
             meta["init_checkpoint"] = src
+            if a.init_surgery == "stock-to-g1plus":
+                init_params = stock_to_g1plus(init_params)
+                meta["init_surgery"] = a.init_surgery
             print(json.dumps({"init_from": meta["init_checkpoint"]}))
         def progress_and_stop(step, metrics):
             progress(step, metrics)
             if probe is not None and a.early_stop:      # called AFTER the checkpoint of this step was saved
                 probe.check_stop()
+            if gate is not None:
+                gate.check_stop()
 
         try:
             make_policy, trained, metrics = ppo.train(
                 environment=env, eval_env=eval_env, network_factory=net, seed=a.seed + done,
-                progress_fn=progress_and_stop, policy_params_fn=probe.run if probe else (lambda *x: None),
+                progress_fn=progress_and_stop, policy_params_fn=lambda *x: [h(*x) for h in hooks],
                 wrap_env_fn=wrapper.wrap_for_brax_training, randomization_fn=randomizer,
                 save_checkpoint_path=str(session), restore_checkpoint_path=restore, restore_params=init_params, **params)
         except EarlyStop as e:
             from brax.training import checkpoint
-            best = probe.best()
+            if gate is not None and gate.stopped:          # S2 gate: export the gated (= newest) checkpoint
+                best = {"ckpt": newest_checkpoint(ckpt), "s2_gate": gate.result}
+            else:
+                best = probe.best()
             print(json.dumps({"early_stop": str(e), "best": best}))
             export(checkpoint.load(best["ckpt"]), env.action_size, ckpt, cfg)
             (ckpt / "DONE").write_text(json.dumps({**meta, "early_stop": str(e), "exported_from": best["ckpt"],
@@ -222,6 +257,67 @@ def main():
 
 class EarlyStop(Exception):
     pass
+
+
+def stock_to_g1plus(params):
+    """(normalizer, policy, value) of a stock-G1 legs checkpoint -> the G1+ walk env's input sizes (warmstart_g1plus)."""
+    import jax
+    import jax.numpy as jp
+    import numpy as np
+
+    from humanoid_rl.train.warmstart_g1plus import surgery
+    norm, pol, val = params
+    c = norm.count
+    count = float(c.hi) * 2.0 ** 32 + float(c.lo) if hasattr(c, "hi") else float(c)
+    to_np = lambda t: jax.tree.map(np.asarray, t)
+    p2, v2, m, s, sv = surgery(to_np(pol), to_np(val), to_np(norm.mean), to_np(norm.std), to_np(norm.summed_variance),
+                               count)
+    to_jp = lambda t: jax.tree.map(lambda x: jp.asarray(x, jp.float32), t)
+    norm2 = norm.replace(mean=to_jp(m), std=to_jp(s), summed_variance=to_jp(sv))
+    print(json.dumps({"init_surgery": "stock-to-g1plus", "state_in": int(np.shape(p2["params"]["hidden_0"]["kernel"])[0]),
+                      "privileged_in": int(np.shape(v2["params"]["hidden_0"]["kernel"])[0])}))
+    return norm2, to_jp(p2), to_jp(v2)
+
+
+class S2Gate:
+    """Pre-registered S2 run 2 early stop (train/s2_gate.py; docs/walk_policy_thresholds.yaml s2_run2_early_stop).
+    run(): Brax policy_params_fn (params of step N, before the step-N checkpoint is saved); check_stop(): progress_fn
+    (after the save). The result is kept in CKPT/s2_gate.json, so a resumed run does not gate twice."""
+
+    def __init__(self, ckpt: Path, a, done: int, session: Path):
+        import jax
+        from humanoid_rl.train import s2_gate
+        self.g, self.ckpt, self.done, self.session = s2_gate, ckpt, done, session
+        self.th = s2_gate.load_thresholds()
+        self.at = a.s2_gate_at if a.s2_gate_at is not None else int(self.th["at_steps"])
+        self.runner, self.n = s2_gate.make_runner(a.variant, self.th, a.s2_gate_episodes, a.s2_gate_seconds)
+        self.key = jax.random.PRNGKey(20261206)
+        self.file = ckpt / "s2_gate.json"
+        self.result = json.loads(self.file.read_text()) if self.file.exists() else None
+        self.stopped = False
+        self.pending = False
+
+    def run(self, step, make_policy, params):
+        g = int(step) + self.done
+        if int(step) == 0 or not self.g.due(g, self.at, self.result is not None):
+            return
+        import numpy as np
+        t0 = time.time()
+        speeds, falls = (np.asarray(x) for x in self.runner(make_policy, params, self.key))
+        r = self.g.decide(speeds.tolist(), falls.tolist(), self.th, self.n)
+        self.result = {"step": g, "checkpoint": str(self.session / f"{int(step):012d}"), "at_steps": self.at,
+                       **r, "speeds": [round(float(v), 4) for v in speeds], "falls": [bool(f) for f in falls],
+                       "gate_s": round(time.time() - t0, 1), "dry_run_overrides": self.at != self.th["at_steps"]
+                       or self.n != self.th["episodes"]}
+        self.file.write_text(json.dumps(self.result, indent=1))
+        print(json.dumps({"s2_gate": {k: self.result[k] for k in ("step", "stop", "why", "mean_forward_speed_mps",
+                                                                     "fall_rate")}}))
+        self.pending = bool(r["stop"])
+
+    def check_stop(self):
+        if self.pending:
+            self.pending, self.stopped = False, True
+            raise EarlyStop("s2 gate: " + "; ".join(self.result["why"]))
 
 
 class Probe:

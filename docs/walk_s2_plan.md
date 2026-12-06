@@ -51,3 +51,17 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
   terms multiplied by the lin tracking reward under a move command. Not changed: feet_phase still pays a statue ~0.47.
 - NOT explained by the reward: the falls (median ~1.3 s from training resets). Untested hypothesis: from-scratch
   training at full difficulty (v4a itself = warm-start chain v1 -> v2 -> v3 -> v4a).
+
+## S2 run 2 (prepared 2026-12-06, NOT run; needs the user's OK): w2 + v4a warm start + curriculum + early stop
+- Warm start: stage-1 v4a checkpoint 000006389760 (stock G1, obs 86 / critic 199) -> G1+ (90 / 209) by network
+  surgery (train/warmstart_g1plus.py: zero rows for the neck q / qd / force slots; exact same nets at step 0).
+  Upload: rl_runs/v4a/v4a_ckpt_000006389760.tar.gz (git-ignored), sha256
+  3af8384e8ad74b11816ab1b0b620372263c2cf521ad1b388e8dbda68fa90ab7b.
+- Curriculum (flag rl_walk_curriculum, --curriculum): arms at default, no pushes, 20 % reset noise -> full task over
+  the first 30M steps; reset noise re-drawn per episode. Eval env full difficulty.
+- Early stop (pre-registered, 7f82364): at the first checkpoint >= 40M: 32 x 10 s, fwd 0.3, stop if mean forward speed
+  < 0.1 m/s or falls > 50 %.
+- Box: cloud_run_walk.sh --tag run2 --curriculum --s2-gate --init-tar ... --init-sha256 ...; packs + sha256s the
+  results whatever happens after training starts. CPU dry run (--dry-run-cpu, toy sizes) passed end to end
+  2026-12-06 (sha check, surgery 90/209, curriculum, gate, export, DEV selection on 2 episodes, pack + sha); the
+  stop path was checked separately (gate stop -> export of the gated checkpoint -> DONE with early_stop).
