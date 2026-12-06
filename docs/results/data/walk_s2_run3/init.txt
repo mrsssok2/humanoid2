@@ -1,0 +1,2 @@
+init checkpoint BOX:/root/init/000006389760 (sha256 OK)
+3af8384e8ad74b11816ab1b0b620372263c2cf521ad1b388e8dbda68fa90ab7b  v4a_ckpt_000006389760.tar.gz

@@ -83,3 +83,13 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
   >= 5M: 32 x 20 s, fwd 0.3, from rest, no pushes, full arm generator; stop if fall rate > 0.10 (v4a: 0/24 in this
   setup); from 25M also stop if mean forward speed < 0.20 m/s (v4a: 0.17). A stop at 5-10M = the drift happens without
   the curriculum too -> next suspects: critic / learning rate, not more steps.
+
+## S2 run 3 RESULT (2026-12-06; Vast 4090 Missouri, 16 CPUs, ~50.7k steps/s, 26 min wall; cost: to be filled in by
+## the user; tarball sha256 de5837ec...e7bd; repo 0b2dc6a)
+- Full 50M (52.9M), the run-3 regression gate never stopped: falls 0-6.25 %, speed 0.21-0.26 m/s at every checkpoint.
+- DEV (box, CPU, fixed obs timing) selected 000047349760, rank [5, 0, 18.74], FAIL on 5 checks: fall rate randomised
+  0.083 (0.05), heading drift still 0.44 / moving 0.93 rad (0.35), stop settle moving 7.5 s (1.5), stop hold drift
+  moving 0.25 m (0.1). Passes all fall checks on nominal (0/48), direction, vx/vy rms, leg clamp, upper-body tracking.
+- vs v4a on the same DEV (CPU): 12 failed checks; heading drift and stop-with-moving-arms fail for v4a too (inherited).
+- INC-0081: the curriculum caused run 2's robustness loss (confirmed by run 3 = run 2 minus the curriculum).
+  Held-out walk_heldout_v2 NOT run (no checkpoint passes DEV).

@@ -1,0 +1,227 @@
+{
+ "step": 52920320,
+ "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000052920320",
+ "at_steps": 5000000,
+ "stop": false,
+ "why": [],
+ "mean_forward_speed_mps": 0.24593176180496812,
+ "fall_rate": 0.0,
+ "episodes": 32,
+ "speeds": [
+  0.178,
+  0.2634,
+  0.2177,
+  0.2611,
+  0.2748,
+  0.2841,
+  0.2354,
+  0.2054,
+  0.267,
+  0.251,
+  0.144,
+  0.2381,
+  0.2266,
+  0.2628,
+  0.254,
+  0.2602,
+  0.2394,
+  0.2572,
+  0.2479,
+  0.2577,
+  0.2705,
+  0.2437,
+  0.1552,
+  0.2696,
+  0.2857,
+  0.264,
+  0.26,
+  0.2615,
+  0.2267,
+  0.2676,
+  0.2578,
+  0.2817
+ ],
+ "falls": [
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ],
+ "gate_s": 4.9,
+ "profile": "run3",
+ "dry_run_overrides": false,
+ "history": [
+  {
+   "step": 5570560,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000005570560",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.20916598429903388,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 8355840,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000008355840",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.22402876720298082,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 11141120,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000011141120",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.21566194524348248,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 13926400,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000013926400",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.22539437003433704,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 16711680,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000016711680",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.24364152806811035,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 19496960,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000019496960",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.23891281662508845,
+   "fall_rate": 0.03125
+  },
+  {
+   "step": 22282240,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000022282240",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.24990627146326005,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 25067520,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000025067520",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.2386845435248688,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 27852800,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000027852800",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.2363126571290195,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 30638080,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000030638080",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.23192600416950881,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 33423360,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000033423360",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.23096071695908904,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 36208640,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000036208640",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.23595856176689267,
+   "fall_rate": 0.03125
+  },
+  {
+   "step": 38993920,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000038993920",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.2391752302646637,
+   "fall_rate": 0.03125
+  },
+  {
+   "step": 41779200,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000041779200",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.24384377850219607,
+   "fall_rate": 0.0625
+  },
+  {
+   "step": 44564480,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000044564480",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.2455991036258638,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 47349760,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000047349760",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.24746690457686782,
+   "fall_rate": 0.0
+  },
+  {
+   "step": 50135040,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000050135040",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.25909236213192344,
+   "fall_rate": 0.03125
+  },
+  {
+   "step": 52920320,
+   "checkpoint": "BOX:/root/runs/s2_w2_run3/s000/000052920320",
+   "stop": false,
+   "why": [],
+   "mean_forward_speed_mps": 0.24593176180496812,
+   "fall_rate": 0.0
+  }
+ ]
+}

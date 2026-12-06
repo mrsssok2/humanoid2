@@ -127,3 +127,18 @@ s2_run3_gate:
   speed_from_steps: 25000000
   min_forward_speed_mps: 0.20 # stop if below at any checkpoint >= speed_from_steps (v4a warm start: 0.17 here)
   on_stop: "as s2_run2_early_stop: export the stopping checkpoint; the box still runs DEV selection, packs + sha256s"
+
+# S2 RUN 4 GATE: committed 2026-12-06 BEFORE its code and the run (INC-0081). Regression guard for a run that starts
+# from the run-3 checkpoint 000047349760 (gate setup there: falls 0 %, speed 0.247 m/s). Same setup as s2_run3_gate; the
+# speed check starts with the fall check because the start already walks. Training guard only; DEV decides.
+s2_run4_gate:
+  from_steps: 5000000
+  episodes: 32
+  episode_s: 20.0
+  command: [0.3, 0.0, 0.0]
+  env: "as s2_run3_gate"
+  forward_speed: "as s2_run2_early_stop"
+  max_fall_rate: 0.10
+  speed_from_steps: 5000000
+  min_forward_speed_mps: 0.20
+  on_stop: "as s2_run2_early_stop"

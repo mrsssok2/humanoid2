@@ -1,0 +1,110 @@
+{
+ "set": "walk_dev.yaml (DEV, CPU MuJoCo, G1+ walk model)",
+ "limit": null,
+ "rows": [
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000041779200",
+   "rank_key": [
+    9,
+    0,
+    31.449
+   ],
+   "failed": [
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "direction correct nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000044564480",
+   "rank_key": [
+    8,
+    0,
+    30.4936
+   ],
+   "failed": [
+    "fall rate randomised",
+    "stop settle max nominal_still",
+    "stop hold drift max nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000047349760",
+   "rank_key": [
+    5,
+    0,
+    18.7433
+   ],
+   "failed": [
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000050135040",
+   "rank_key": [
+    9,
+    1,
+    22.4881
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "vx rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000052920320",
+   "rank_key": [
+    8,
+    0,
+    21.5458
+   ],
+   "failed": [
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "stop settle max nominal_still",
+    "direction correct nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving"
+   ]
+  }
+ ],
+ "best": {
+  "ckpt": "BOX:/root/runs/s2_w2_run3/s000/000047349760",
+  "rank_key": [
+   5,
+   0,
+   18.7433
+  ],
+  "failed": [
+   "fall rate randomised",
+   "heading drift max nominal_still",
+   "heading drift max nominal_moving",
+   "stop settle max nominal_moving",
+   "stop hold drift max nominal_moving"
+  ]
+ }
+}
