@@ -51,17 +51,29 @@ def decide_run3(speeds, falls, th: dict, global_step: int, episodes: int | None 
     return {"stop": bool(why), "why": why, "mean_forward_speed_mps": mean_v, "fall_rate": fall_rate, "episodes": n}
 
 
+def gate_config(variant: str):
+    """The pre-registered gate setup: the run's variant, no curriculum (full difficulty), pushes off, observation noise
+    off; w3 also: action latency off and arm speed scale 1.0 (nominal, like pushes / noise off: the run-4 gate then
+    measures what the run-3 gate measured; test_walk_w3.py)."""
+    from .g1plus_walk_env import default_config
+    cfg = default_config(variant)
+    cfg.push_config.enable = False
+    cfg.noise_config.level = 0.0
+    if "action_latency_p" in cfg.walk:
+        cfg.walk["action_latency_p"] = 0.0
+    if "ub_speed_scales" in cfg.walk:
+        cfg.walk["ub_speed_scales"] = [1.0]
+    return cfg
+
+
 def make_runner(variant: str, th: dict, episodes: int | None = None, episode_s: float | None = None):
     """-> jitted run(make_policy, params, key) -> (speeds[episodes], falls[episodes]) on the pre-registered setup.
     episodes / episode_s overrides exist ONLY for the CPU dry run (rl_train_stage1 refuses them without --cpu-tiny)."""
     import jax
     import jax.numpy as jp
 
-    from .g1plus_walk_env import G1PlusWalk, default_config
-    cfg = default_config(variant)                        # no curriculum: full difficulty
-    cfg.push_config.enable = False
-    cfg.noise_config.level = 0.0
-    env = G1PlusWalk(config=cfg)
+    from .g1plus_walk_env import G1PlusWalk
+    env = G1PlusWalk(config=gate_config(variant))
     n = int(episodes or th["episodes"])
     T = int(round(float(episode_s or th["episode_s"]) / env.dt))
     cmd = jp.asarray(th["command"], jp.float32)

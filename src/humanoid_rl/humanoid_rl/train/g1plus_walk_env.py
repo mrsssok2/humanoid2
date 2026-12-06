@@ -31,8 +31,8 @@ from humanoid_common.joints import LEG_JOINTS
 
 from .g1_legs_env import G1LegsJoystick, apply_v7a, default_config as legs_default_config
 
-VARIANTS_W = ("w1", "w2")
-S2_TRAIN_VARIANT = "w2"          # the variant the next S2 retrain uses (judged by test_s2_reward_audit.py)
+VARIANTS_W = ("w1", "w2", "w3")
+S2_TRAIN_VARIANT = "w3"          # the variant the next S2 retrain uses (judged by test_s2_reward_audit.py)
 _XML_CACHE = Path(tempfile.gettempdir()) / "humanoid2_g1plus_walk.xml"
 
 
@@ -47,10 +47,15 @@ def default_config(variant: str = "w1"):
     cfg.v3["pure_turn_prob"] = 0.0
     cfg.njmax = 31 * 2 + 8 * 4                               # Playground: 29 * 2 + 8 * 4 (contacts of the 31-DoF model)
     cfg.walk = dict(variant=variant, phase_restart_on_walk=True, leg_kp_scale=[0.9, 1.1])
-    if variant == "w2":       # INC-0079: no reward for a statue under a move command
+    if variant in ("w2", "w3"):   # INC-0079: no reward for a statue under a move command
         # lin tracking width = max(k |v_cmd|, floor): a statue earns exp(-1/k^2) = exp(-4) for every |cmd| >= floor/k;
         # yaw / heading terms are multiplied by the lin tracking reward while a move command is given
         cfg.walk_reward = dict(lin_width_k=0.5, lin_width_floor=0.05, gate_yaw_by_lin=True)
+    if variant == "w3":       # S2 run 4 (INC-0082 / INC-0083; test_walk_w3.py): reward = w2
+        cfg.walk.update(heading_obs=True,             # state input 90 = integrated heading error (policy saw only wz)
+                        action_latency_p=0.5,         # per episode: physics gets the previous leg action (DEV [0, 1])
+                        ub_resample_on_reset=True,    # arm mode / goals / speed scale / latency re-drawn every episode
+                        ub_speed_scales=[0.5, 1.0])   # per-episode arm speed scale (still arms = mode 0)
     return cfg
 
 
@@ -143,8 +148,53 @@ class G1PlusWalk(G1LegsJoystick):
         return mjx_env.State(data, obs, reward, done, metrics, info)
 
     # ------------------------------------------------------------------ curriculum (only when configured)
+    def _episode_draws(self, info, rng):
+        """w3 per-episode draws: latency flag, arm speed scale, the previous (applied) leg action. w1 / w2: none."""
+        k1, k2 = jax.random.split(rng)
+        if "action_latency_p" in self._walk:
+            info["latency"] = jax.random.bernoulli(k1, float(self._walk["action_latency_p"])).astype(jp.int32)
+            info["act_prev"] = jp.zeros(12)
+        if "ub_speed_scales" in self._walk:
+            sc = jp.asarray(self._walk["ub_speed_scales"], jp.float32)
+            info["ub_speed_scale"] = sc[jax.random.randint(k2, (), 0, sc.shape[0])]
+        return info
+
+    def _new_episode(self, state):
+        """w3 ub_resample_on_reset: Playground's Brax autoreset restores data / obs but keeps info, so the arm
+        disturbance drawn at the first reset would stay for the whole training. At the first step of every episode
+        (EpisodeWrapper's info['steps'] == 0; absent outside the training wrapper) re-draw it from the reset pose."""
+        info = dict(state.info)
+        info["rng"], k_ub, k_ep = jax.random.split(info["rng"], 3)
+        fresh = self._episode_draws(self._ub_init(dict(info), k_ub, state.data.qpos[7:]), k_ep)
+        if self._cur is not None:
+            fresh["ub_raw"] = fresh["ub_target"]
+        new = info["steps"] == 0
+        keys = ("ub_mode", "ub_goal", "ub_speed", "ub_target", "ub_clip", "ub_t", "ub_long_hold", "latency", "act_prev",
+                "ub_speed_scale", "ub_raw")
+        for k in keys:
+            if k in info:
+                info[k] = jp.where(new, fresh[k], info[k])
+        return state.replace(info=info)
+
+    def _get_obs(self, data, info, contact):
+        obs = super()._get_obs(data, info, contact)
+        if not getattr(self, "_walk", {}).get("heading_obs"):
+            return obs
+        h = jp.reshape(jp.asarray(info.get("heading_err", 0.0), jp.float32), (1,))
+        st = jp.concatenate([obs["state"], h])
+        n = obs["state"].shape[0]
+        return {"state": st, "privileged_state": jp.concatenate([st, obs["privileged_state"][n:]])}
+
+    def _get_reward(self, data, action, info, metrics, done, first_contact, contact):
+        if "leg_own" in info:            # w3 latency: costs on the policy's OWN leg action, not the delayed one applied
+            action = action.at[self._leg_idx].set(info["leg_own"])
+        return super()._get_reward(data, action, info, metrics, done, first_contact, contact)
+
     def reset(self, rng):
         state = super().reset(rng)
+        if self._walk.get("action_latency_p") is not None or "ub_speed_scales" in self._walk:
+            info = self._episode_draws(dict(state.info), jax.random.fold_in(rng, 77))
+            state = state.replace(info=info)
         if self._cur is None:
             return state
         info = dict(state.info)
@@ -179,10 +229,23 @@ class G1PlusWalk(G1LegsJoystick):
         return state.replace(data=data, info=info)
 
     def step(self, state, action):
+        if self._walk.get("ub_resample_on_reset") and "steps" in state.info:
+            state = self._new_episode(state)
         prev_still = jp.linalg.norm(state.info["command"]) < 0.01
         if self._cur is not None:
             state = self._curriculum_pre(state)
+        own = action
+        if "latency" in state.info:      # w3: this episode's physics runs one control step behind the policy
+            info = dict(state.info)
+            action = jp.where(info["latency"] > 0, info["act_prev"], own)
+            info["act_prev"], info["leg_own"] = own, own
+            state = state.replace(info=info)
         state = super().step(state, action)
+        if "latency" in state.info:
+            info = dict(state.info)
+            info["last_act"] = own           # the obs carries the policy's own output (CPU evaluator / live)
+            info.pop("leg_own")
+            state = state.replace(info=info)
         if self._cur is not None:
             info = dict(state.info)
             info["ep_k"] = jp.where(state.done > 0, 0, info["ep_k"] + 1)

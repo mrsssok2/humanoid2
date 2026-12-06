@@ -72,3 +72,34 @@ def surgery(policy, value, mean: dict, std: dict, summed_variance: dict, count: 
     for key, (o2n, n) in maps.items():
         out_m[key], out_s[key], out_v[key] = widen_stats(mean[key], std[key], summed_variance[key], count, o2n, n)
     return policy, value, out_m, out_s, out_v
+
+
+# ---------------------------------------------------------------------------------------------------- S2 w2 -> w3
+W3_HEADING_AT = 90        # w3 appends the heading error to the 90 state inputs; the privileged state = state 91 + rest
+
+
+def insert_rows(kernel, at: int, n: int = 1):
+    k = np.asarray(kernel)
+    return np.concatenate([k[:at], np.zeros((n,) + k.shape[1:], k.dtype), k[at:]])
+
+
+def insert_stats(mean, std, summed_variance, count: float, at: int, n: int = 1):
+    ins = lambda x, v: np.concatenate([np.asarray(x)[:at], np.full(n, v, np.asarray(x).dtype), np.asarray(x)[at:]])
+    return ins(mean, 0.0), ins(std, 1.0), ins(summed_variance, float(count))
+
+
+def w2_to_w3(policy, value, mean: dict, std: dict, summed_variance: dict, count: float):
+    """A G1+ w2 checkpoint (state 90 / privileged 209) -> w3 (91 / 210): a ZERO first-layer row at input 90 of both nets,
+    normaliser mean 0 / std 1 / summed variance = count there. With heading 0 the nets compute exactly the w2 nets."""
+    import copy
+    policy, value = copy.deepcopy(policy), copy.deepcopy(value)
+    for params, n_old in ((policy, 90), (value, 209)):
+        layer = params["params"][first_layer_name(params)]
+        if np.shape(layer["kernel"])[0] != n_old:
+            raise ValueError(f"first layer has {np.shape(layer['kernel'])[0]} inputs, w2 has {n_old}")
+        layer["kernel"] = insert_rows(layer["kernel"], W3_HEADING_AT)
+    out_m, out_s, out_v = {}, {}, {}
+    for key in ("state", "privileged_state"):
+        out_m[key], out_s[key], out_v[key] = insert_stats(mean[key], std[key], summed_variance[key], count,
+                                                          W3_HEADING_AT)
+    return policy, value, out_m, out_s, out_v

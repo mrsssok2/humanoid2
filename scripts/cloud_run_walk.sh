@@ -11,14 +11,15 @@
 #     checkpoints are kept, so selection still runs on what was trained.
 # S2 run 2 options: --curriculum (flag rl_walk_curriculum for this run), --s2-gate (pre-registered early stop at 40M),
 #   --init-tar FILE --init-sha256 SHA (the scp'd stock-G1 v4a checkpoint tarball; sha checked, then warm start by
-#   network surgery), --tag NAME (run dir s2_<variant>_<tag>). The results are ALWAYS packed + sha256'd once training
+#   network surgery; --init-surgery stock-to-g1plus (default, a stock-G1 checkpoint) | w2-to-w3 (run 4: a G1+ w2
+#   checkpoint + the heading input)), --tag NAME (run dir s2_<variant>_<tag>). The results are ALWAYS packed + sha256'd once training
 #   has started (DEV gate fail, early stop, money stop or error). --dry-run-cpu: the whole flow on a laptop CPU with toy
 #   sizes (no setup / GPU / prompt / money), for checking the script end to end; its numbers mean nothing.
 # Box needs: NVIDIA GPU >= 16 GB (RTX 4090 / A5000 / L4 / A100), CUDA DRIVER >= 13.0 (mujoco_warp; a 12.7 box failed),
 # >= 8 CPU cores (selection runs in CPU MuJoCo), >= 40 GB disk, Ubuntu 22.04/24.04, internet. No secrets needed.
 set -uo pipefail
 T_START=$(date +%s)
-VARIANT=w2 INIT_FROM="" INIT_TAR="" INIT_SHA="" TAG="" CURRIC=0 GATE=0 GATE_PROFILE=run2 DRY=0 PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
+VARIANT=w2 INIT_FROM="" INIT_SURGERY=stock-to-g1plus INIT_TAR="" INIT_SHA="" TAG="" CURRIC=0 GATE=0 GATE_PROFILE=run2 DRY=0 PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --price-per-h) PRICE=$2; shift 2 ;;
@@ -31,6 +32,7 @@ while [ $# -gt 0 ]; do
     --variant) VARIANT=$2; shift 2 ;;
     --init-from) INIT_FROM=$2; shift 2 ;;
     --init-tar) INIT_TAR=$2; shift 2 ;;
+    --init-surgery) INIT_SURGERY=$2; shift 2 ;;
     --init-sha256) INIT_SHA=$2; shift 2 ;;
     --tag) TAG=$2; shift 2 ;;
     --curriculum) CURRIC=1; shift ;;
@@ -66,8 +68,8 @@ PY="$VENV/bin/python"
 if [ "$DRY" != 1 ]; then
   "$PY" "$WORK/scripts/cloud_preflight.py" "$VARIANT" || { echo ">>> PRE-FLIGHT FAILED (driver / GPU physics): DESTROY the instance <<<"; exit 2; }
 fi
-NAME=s2_$VARIANT${TAG:+_$TAG}
-RUN=$BASE/runs/$NAME SPEED=$BASE/runs/${NAME}_speedtest
+RUN_NAME=s2_$VARIANT${TAG:+_$TAG}
+RUN=$BASE/runs/$RUN_NAME SPEED=$BASE/runs/${RUN_NAME}_speedtest
 mkdir -p "$RUN" "$SPEED"
 git -C "$WORK" rev-parse HEAD 2>/dev/null | tee "$RUN/repo_commit.txt" || cat "$WORK/REPO_FROM_TARBALL" > "$RUN/repo_commit.txt"
 if [ "$DRY" = 1 ]; then echo "cpu dry run" > "$RUN/gpu.txt"; else
@@ -76,18 +78,17 @@ nproc | tee "$RUN/cpus.txt"
 # warm start: the uploaded stock-G1 checkpoint tarball, sha256-checked
 EXTRA=()
 if [ -n "$INIT_TAR" ]; then
-  got=$(sha256sum "$INIT_TAR" | cut -d" " -f1)
-  [ "$got" = "$INIT_SHA" ] || { echo ">>> $INIT_TAR sha256 $got != --init-sha256 $INIT_SHA: not training <<<"; exit 2; }
-  mkdir -p "$BASE/init" && tar -xzf "$INIT_TAR" -C "$BASE/init" || { echo ">>> cannot extract $INIT_TAR <<<"; exit 2; }
-  INIT_FROM=$(dirname "$(find "$BASE/init" -name _CHECKPOINT_METADATA | head -1)")
+  INIT_FROM=$(bash "$WORK/scripts/box_init_extract.sh" "$INIT_TAR" "$INIT_SHA" "$BASE") || exit 2   # sha + fresh dir
   [ -d "$INIT_FROM" ] || { echo ">>> no orbax checkpoint inside $INIT_TAR <<<"; exit 2; }
   echo "init checkpoint $INIT_FROM (sha256 OK)" | tee "$RUN/init.txt"; echo "$INIT_SHA  $(basename "$INIT_TAR")" >> "$RUN/init.txt"
-  EXTRA+=(--init-from "$INIT_FROM" --init-surgery stock-to-g1plus)
+  EXTRA+=(--init-from "$INIT_FROM" --init-surgery "$INIT_SURGERY")
 elif [ -n "$INIT_FROM" ]; then EXTRA+=(--init-from "$INIT_FROM"); fi
 [ "$CURRIC" = 1 ] && EXTRA+=(--curriculum)
 [ "$GATE" = 1 ] && EXTRA+=(--s2-gate --s2-gate-profile "$GATE_PROFILE")
 SIZE=(--timesteps "${TARGET%.*}" --num-envs "$NENV" --num-evals 20)
 SPEED_SIZE=(--smoke --timesteps 3000000 --num-envs "$NENV")
+DEFAULTS=$WORK/src/humanoid_rl/config/walk_defaults_${VARIANT}.json   # the runtime constants of THIS variant (w3: heading input)
+[ -f "$DEFAULTS" ] || DEFAULTS=$WORK/src/humanoid_rl/config/walk_defaults_w1.json   # w1 / w2: same constants
 SEL=(--last 5)
 if [ "$DRY" = 1 ]; then
   SIZE=(--cpu-tiny); SPEED_SIZE=(--cpu-tiny); SEL=(--last 2 --limit 2 --jobs 2)
@@ -146,6 +147,6 @@ timeout --signal=INT --kill-after=120 "$LEFT_S" "$PY" "$WORK/scripts/rl_train_st
 grep -q early_stop "$RUN/DONE" 2>/dev/null && echo ">>> EARLY STOP (pre-registered gate): $(cat "$RUN/s2_gate.json" | tr -d '\n' | cut -c1-200) <<<"
 
 # 3. checkpoint selection: CPU MuJoCo, G1+ walk model, DEV set only (never the held-out suite)
-JAX_PLATFORMS=cpu CUDA_VISIBLE_DEVICES= "$PY" "$WORK/scripts/walk_select.py" "$RUN" "${SEL[@]}" 2>&1 | tee "$RUN/select.log" | tail -3
+JAX_PLATFORMS=cpu CUDA_VISIBLE_DEVICES= "$PY" "$WORK/scripts/walk_select.py" "$RUN" --defaults "$DEFAULTS" "${SEL[@]}" 2>&1 | tee "$RUN/select.log" | tail -3
 [ "${PIPESTATUS[0]}" = 0 ] || echo ">>> DEV selection failed (see select.log): packing anyway <<<"
 pack

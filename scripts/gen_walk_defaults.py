@@ -20,6 +20,8 @@ def main():
     out = {"joints": list(env._joint_names), "default_pose": np.asarray(env._default_pose).tolist(),
            "action_scale": float(env._config.action_scale), "gait_freq": 1.375, "base_variant": variant,
            "phase_restart_on_walk": bool(env._walk.get("phase_restart_on_walk", False)), "model": "humanoid_rl.walkmodel"}
+    if env._walk.get("heading_obs"):
+        out["heading_obs"] = True                    # w3: input 90 = integrated heading error (s0_eval.V4aAdapter)
     Path(sys.argv[1]).write_text(json.dumps(out, indent=1))
     print("wrote", sys.argv[1])
 

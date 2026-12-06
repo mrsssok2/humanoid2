@@ -91,7 +91,7 @@ def main():
                     help="G1PlusWalk = humanoid2 S2: G1+ walk model, variant w1 (train/g1plus_walk_env.py)")
     ap.add_argument("--cpu-tiny", action="store_true", help="toy run on CPU: pipeline check only, no learning claimed")
     ap.add_argument("--clip-bank", default=None, help="npz (K, T, 17) of slowed training upper-body clips (optional)")
-    ap.add_argument("--variant", default="v1", choices=VARIANTS + ("w1", "w2"), help="env / reward variant (g1_legs_env.py; "
+    ap.add_argument("--variant", default="v1", choices=VARIANTS + ("w1", "w2", "w3"), help="env / reward variant (g1_legs_env.py; "
                     "w1 = g1plus_walk_env.py)")
     ap.add_argument("--init-from", default=None, help="fine-tune: start from the newest checkpoint of this run dir")
     ap.add_argument("--timesteps", type=parse_steps, default=None, help="total (default: Playground's tuned value, 200M)")
@@ -112,7 +112,7 @@ def main():
     ap.add_argument("--curriculum", action="store_true", help="G1PlusWalk: easy -> full difficulty ramp (flag "
                     "rl_walk_curriculum; g1plus_walk_env.with_curriculum); the eval env stays at full difficulty")
     ap.add_argument("--curriculum-ramp", type=parse_steps, default=30_000_000, help="global steps to full difficulty")
-    ap.add_argument("--init-surgery", choices=["stock-to-g1plus"], default=None,
+    ap.add_argument("--init-surgery", choices=["stock-to-g1plus", "w2-to-w3"], default=None,
                     help="--init-from is a STOCK-G1 legs checkpoint (e.g. v4a): widen its inputs to the G1+ obs "
                     "(train/warmstart_g1plus.py)")
     ap.add_argument("--s2-gate", action="store_true", help="pre-registered early stop (docs/walk_policy_thresholds.yaml "
@@ -173,8 +173,9 @@ def main():
     randomizer = registry.get_domain_randomizer(base_env)
     if a.env == "G1PlusWalk":                         # humanoid2 S2: the variant owns its command ranges (no `over`)
         from humanoid_rl.train.g1plus_walk_env import G1PlusWalk, default_config as walk_config, domain_randomize_g1plus
-        if a.variant not in ("w1", "w2"):
-            sys.exit("--env G1PlusWalk needs --variant w1 or w2")
+        from humanoid_rl.train.g1plus_walk_env import VARIANTS_W
+        if a.variant not in VARIANTS_W:
+            sys.exit(f"--env G1PlusWalk needs --variant in {VARIANTS_W}")
         from humanoid_common.flags import enabled
         a.curriculum = a.curriculum or enabled("rl_walk_curriculum")
         train_cfg = walk_config(a.variant)
@@ -227,6 +228,9 @@ def main():
             if a.init_surgery == "stock-to-g1plus":
                 init_params = stock_to_g1plus(init_params)
                 meta["init_surgery"] = a.init_surgery
+            elif a.init_surgery == "w2-to-w3":
+                init_params = stock_to_g1plus(init_params, "w2-to-w3")
+                meta["init_surgery"] = a.init_surgery
             print(json.dumps({"init_from": meta["init_checkpoint"]}))
         def progress_and_stop(step, metrics):
             progress(step, metrics)
@@ -261,13 +265,16 @@ class EarlyStop(Exception):
     pass
 
 
-def stock_to_g1plus(params):
-    """(normalizer, policy, value) of a stock-G1 legs checkpoint -> the G1+ walk env's input sizes (warmstart_g1plus)."""
+def stock_to_g1plus(params, kind="stock-to-g1plus"):
+    """(normalizer, policy, value) of a stock-G1 legs checkpoint -> the G1+ walk env's input sizes (warmstart_g1plus);
+    kind "w2-to-w3": a G1+ w2 checkpoint -> w3 (one zero input row for the heading error at 90)."""
     import jax
     import jax.numpy as jp
     import numpy as np
 
-    from humanoid_rl.train.warmstart_g1plus import surgery
+    from humanoid_rl.train.warmstart_g1plus import surgery, w2_to_w3
+    if kind == "w2-to-w3":
+        surgery = w2_to_w3
     norm, pol, val = params
     c = norm.count
     count = float(c.hi) * 2.0 ** 32 + float(c.lo) if hasattr(c, "hi") else float(c)
@@ -276,7 +283,7 @@ def stock_to_g1plus(params):
                                count)
     to_jp = lambda t: jax.tree.map(lambda x: jp.asarray(x, jp.float32), t)
     norm2 = norm.replace(mean=to_jp(m), std=to_jp(s), summed_variance=to_jp(sv))
-    print(json.dumps({"init_surgery": "stock-to-g1plus", "state_in": int(np.shape(p2["params"]["hidden_0"]["kernel"])[0]),
+    print(json.dumps({"init_surgery": kind, "state_in": int(np.shape(p2["params"]["hidden_0"]["kernel"])[0]),
                       "privileged_in": int(np.shape(v2["params"]["hidden_0"]["kernel"])[0])}))
     return norm2, to_jp(p2), to_jp(v2)
 

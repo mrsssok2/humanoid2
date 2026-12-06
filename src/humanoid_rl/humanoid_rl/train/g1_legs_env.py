@@ -253,6 +253,8 @@ class G1LegsJoystick(g1j.Joystick):
         mirrored = jp.clip(goal[self._mirror_src] * self._mirror_sign, self._up_lo, self._up_hi)
         g = jp.where(mode == 0, self._up_default, jp.where(mode == 1, goal, jp.where(mode == 2, clip_goal, mirrored)))
         s = jp.where(mode == 1, speed, jp.where(mode == 3, speed[self._mirror_src], self._up_caps))   # mode 3: equal arm speeds
+        if "ub_speed_scale" in info:                      # S2 w3: per-episode arm speed scale (random / mirrored goals)
+            s = s * jp.where((mode == 1) | (mode == 3), info["ub_speed_scale"], 1.0)
         info["ub_target"] = dist.step(jp, info["ub_target"], g, s, self.dt, self._up_lo, self._up_hi)
         info["ub_goal"], info["ub_speed"], info["ub_t"] = goal, speed, info["ub_t"] + 1
         return info

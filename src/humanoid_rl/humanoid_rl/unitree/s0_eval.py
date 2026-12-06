@@ -246,8 +246,11 @@ class V4aAdapter:
         self.scale, self.gait_freq = float(d["action_scale"]), float(d["gait_freq"])
         # S2 (w1): the env restarts the clock at [0, pi] on the first walk command after a stand
         self.phase_restart = bool(d.get("phase_restart_on_walk", False)) if phase_restart is None else phase_restart
+        # S2 w3: input 90 = the integrated heading error the env's reward scores (cfg.walk heading_obs)
+        self.heading_obs = bool(d.get("heading_obs", False))
+        self.heading_clip = 0.5                               # g1_legs_env v3 heading_err_clip (w1-w3)
         n_in = self.W[0].shape[0]
-        if n_in != 3 * 4 + 2 * len(self.joints) + 12 + 4:
+        if n_in != 3 * 4 + 2 * len(self.joints) + 12 + 4 + int(self.heading_obs):
             raise ValueError(f"policy expects {n_in} inputs; defaults give {len(self.joints)} joints")
 
     def _mlp(self, x):
@@ -263,6 +266,8 @@ class V4aAdapter:
         self.last2 = np.zeros(12)                             # a[k-2]: what the env's obs carries (INC-0077)
         self.prev_phase_obs = None                            # the phase the previous call saw (the env's obs lags one)
         self.prev_still = True
+        self.h = 0.0                                          # heading error after the last env-step update
+        self.prev_cmd = None                                  # command of the previous call (= of the previous step)
         self.clock = self._PhaseClock(up.CTRL_DT, self.gait_freq, freeze_at_zero_cmd=True)
         t0, _ = self.act(rob, data, np.zeros(3), 0.0)        # Playground: the first action comes from the reset state
         return t0
@@ -276,6 +281,14 @@ class V4aAdapter:
         lin, gyr, grav = rob.imu(data)
         obs = np.concatenate([lin, gyr, grav, cmd, rob.q(data, self.joints) - self.default, rob.qd(data, self.joints),
                               self.last2, ph])
+        if self.heading_obs:
+            # env timing (test_walk_w3_runtime): the obs at call k holds h after step k-2's update; step k-1's update
+            # (gyro after its physics = now, its command = prev_cmd; 0 if the command changes) happens after the obs
+            obs = np.append(obs, self.h)
+            if self.prev_cmd is not None:
+                h = float(np.clip(self.h + (self.prev_cmd[2] - gyr[2]) * up.CTRL_DT, -self.heading_clip, self.heading_clip))
+                self.h = 0.0 if np.any(np.asarray(cmd) != self.prev_cmd) else h
+            self.prev_cmd = np.asarray(cmd, float).copy()
         a = self._mlp(obs)
         self.last2, self.last = self.last, a
         self.clock.advance(cmd)

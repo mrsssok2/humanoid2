@@ -103,6 +103,10 @@ upper-body copy-me, safety node as the only publisher, stop always wins, dashboa
   physics), env `train/g1plus_walk_env.py` variant w1, box `scripts/cloud_run_walk.sh` (needs a push to origin first),
   selection on `eval/walk_dev.yaml` (DEV), score ONCE on `eval/walk_heldout_v2.yaml` (independent author; brief
   docs/walk_heldout_v2_brief.md; not written yet). Thresholds: docs/walk_policy_thresholds.yaml `s2:` addendum.
+  Runs 2 / 3 DEV FAIL (INC-0080/0081); spend Rs 920 of 1000. Run-3 CPU analysis: randomised falls = DEV action latency
+  absent in training (INC-0082); arm mode fixed per env by Brax autoreset (INC-0083); stop with moving arms = balance
+  limit under fast arms, no evidence-backed fix (INC-0084, documented limit). Variant w3 (heading input, latency 0.5,
+  arm re-draw per episode) built + CPU-tested, run 4 proposed (plan "S2 run 4 PROPOSAL"), NOT run.
 
 ## Status (2026-11-29; details and sources in README "Results") — inherited from humanoid
 - Gazebo: full-body v1 11/11, kinematic walking 12/12, leg animation 16/17, teach run 1 8/8 (clip slowed to 76 %, INC-0040 open).
