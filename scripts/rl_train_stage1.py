@@ -290,6 +290,7 @@ class S2Gate:
         import jax
         from humanoid_rl.train import s2_gate
         self.g, self.ckpt, self.done, self.session = s2_gate, ckpt, done, session
+        self.profile_name = a.s2_gate_profile
         self.profile = "run3" if a.s2_gate_profile in ("run3", "run4") else "run2"   # run4 = run-3 rule, own numbers
         self.th = s2_gate.load_thresholds({"run2": "s2_run2_early_stop", "run3": "s2_run3_gate",
                                            "run4": "s2_run4_gate"}[a.s2_gate_profile])
@@ -323,7 +324,7 @@ class S2Gate:
             r = self.g.decide(speeds.tolist(), falls.tolist(), self.th, self.n)
         self.result = {"step": g, "checkpoint": str(self.session / f"{int(step):012d}"), "at_steps": self.at,
                        **r, "speeds": [round(float(v), 4) for v in speeds], "falls": [bool(f) for f in falls],
-                       "gate_s": round(time.time() - t0, 1), "profile": self.profile,
+                       "gate_s": round(time.time() - t0, 1), "profile": self.profile_name,
                        "dry_run_overrides": self.at != self.th.get("at_steps", self.th.get("from_steps"))
                        or self.n != self.th["episodes"]}
         if self.profile == "run3":
