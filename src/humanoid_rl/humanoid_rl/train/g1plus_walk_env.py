@@ -54,6 +54,28 @@ def default_config(variant: str = "w1"):
     return cfg
 
 
+def with_curriculum(cfg, num_envs: int, ramp_steps: float = 30e6, start_steps: float = 0.0,
+                    reset_noise_start: float = 0.2, base_vel_start: float = 0.2):
+    """S2 run 2 difficulty curriculum (flag rl_walk_curriculum / rl_train_stage1 --curriculum; OFF by default).
+    Level c = clip((start_steps + env steps so far x num_envs) / ramp_steps, 0, 1), per env (= global training steps:
+    every env takes one step per global num_envs steps). At level c:
+      * arm disturbance: actuator targets = default + c x (generator target - default) (c = 0: arms at the default pose);
+      * pushes: each scheduled push fires with probability c (same magnitudes as the full task);
+      * reset noise (re-drawn at every episode start, not only the cached first state): joint scale half-width
+        0.5 x (r0 + (1 - r0) c), base velocity half-width 0.5 x (v0 + (1 - v0) c), r0 = reset_noise_start, v0 = base_vel_start.
+    c = 1 (after ramp_steps) = the full w1/w2 task, with the reset noise re-drawn per episode. start_steps: a resumed run
+    continues its level. Training env only; eval / gate envs are built without it (full difficulty)."""
+    cfg.curriculum = dict(num_envs=int(num_envs), ramp_steps=float(ramp_steps), start_steps=float(start_steps),
+                          reset_noise_start=float(reset_noise_start), base_vel_start=float(base_vel_start))
+    return cfg
+
+
+def curriculum_level(cur_k, cur: dict):
+    """c for an env that has taken cur_k steps in this session (numpy or jax scalar)."""
+    num = cur["start_steps"] + cur_k * cur["num_envs"]
+    return jp.clip(num / cur["ramp_steps"], 0.0, 1.0)
+
+
 def model_xml() -> Path:
     from humanoid_rl.walkmodel import build_spec
     spec, _ = build_spec()
@@ -82,6 +104,7 @@ class G1PlusWalk(G1LegsJoystick):
             raise RuntimeError(f"unexpected joint layout {names}")
         self._leg_caps = jp.array(rl_walk_leg_caps())       # v7a cost against the rl_walk_policy_legs caps
         self._walk = dict(self._config.walk)
+        self._cur = dict(self._config.curriculum) if "curriculum" in self._config else None
 
     # Adapted from mujoco_playground g1 Joystick.reset (Apache-2.0): joint-noise size from the model, not 29.
     def _base_reset(self, rng):
@@ -119,9 +142,52 @@ class G1PlusWalk(G1LegsJoystick):
         reward, done = jp.zeros(2)
         return mjx_env.State(data, obs, reward, done, metrics, info)
 
+    # ------------------------------------------------------------------ curriculum (only when configured)
+    def reset(self, rng):
+        state = super().reset(rng)
+        if self._cur is None:
+            return state
+        info = dict(state.info)
+        info["cur_k"], info["cur_c"], info["ep_k"] = jp.zeros(()), curriculum_level(0.0, self._cur), jp.zeros((), jp.int32)
+        info["ub_raw"] = info["ub_target"]
+        return state.replace(info=info)
+
+    def _ub_step(self, info, rng):
+        if self._cur is None:
+            return super()._ub_step(info, rng)
+        info["ub_target"] = info["ub_raw"]                  # the generator runs on its own (unscaled) state
+        info = super()._ub_step(info, rng)
+        info["ub_raw"] = info["ub_target"]
+        info["ub_target"] = self._up_default + info["cur_c"] * (info["ub_raw"] - self._up_default)
+        return info
+
+    def _curriculum_pre(self, state):
+        info = dict(state.info)
+        c = curriculum_level(info["cur_k"], self._cur)
+        info["cur_c"] = c
+        info["rng"], k_q, k_v, k_p = jax.random.split(info["rng"], 4)
+        first = info["ep_k"] == 0                            # the wrapper just restored the cached first state
+        h_q = 0.5 * (self._cur["reset_noise_start"] + (1.0 - self._cur["reset_noise_start"]) * c)
+        h_v = 0.5 * (self._cur["base_vel_start"] + (1.0 - self._cur["base_vel_start"]) * c)
+        nj = self.mjx_model.nq - 7
+        q = state.data.qpos.at[7:].set(self._init_q[7:] * jax.random.uniform(k_q, (nj,), minval=1 - h_q, maxval=1 + h_q))
+        v = state.data.qvel.at[0:6].set(jax.random.uniform(k_v, (6,), minval=-h_v, maxval=h_v))
+        data = state.data.replace(qpos=jp.where(first, q, state.data.qpos), qvel=jp.where(first, v, state.data.qvel))
+        fire = jp.mod(info["push_step"] + 1, info["push_interval_steps"]) == 0
+        skip = fire & ~jax.random.bernoulli(k_p, c)          # a skipped push: shift the schedule by one step
+        info["push_step"] = info["push_step"] + skip.astype(jp.asarray(info["push_step"]).dtype)
+        return state.replace(data=data, info=info)
+
     def step(self, state, action):
         prev_still = jp.linalg.norm(state.info["command"]) < 0.01
+        if self._cur is not None:
+            state = self._curriculum_pre(state)
         state = super().step(state, action)
+        if self._cur is not None:
+            info = dict(state.info)
+            info["ep_k"] = jp.where(state.done > 0, 0, info["ep_k"] + 1)
+            info["cur_k"] = info["cur_k"] + 1.0
+            state = state.replace(info=info)
         if self._walk.get("phase_restart_on_walk"):
             moving = jp.linalg.norm(state.info["command"]) >= 0.01
             info = dict(state.info)
