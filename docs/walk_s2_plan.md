@@ -65,3 +65,21 @@ Approved by the user 2026-12-05: up to **Rs 300** on Vast; the shared cloud cap 
   results whatever happens after training starts. CPU dry run (--dry-run-cpu, toy sizes) passed end to end
   2026-12-06 (sha check, surgery 90/209, curriculum, gate, export, DEV selection on 2 episodes, pack + sha); the
   stop path was checked separately (gate stop -> export of the gated checkpoint -> DONE with early_stop).
+
+## S2 run 2 RESULT (2026-12-06; Vast 4090, 128 CPUs, $0.49 = Rs 46; tarball sha256 8bba810f...4877)
+- Early stop by the pre-registered gate at 43.25M (the curriculum was at full difficulty from 30M): fall rate 0.625,
+  mean forward speed 0.223 m/s for 0.3. DEV (box, fixed obs timing): every checkpoint FAIL; 43.25M: falls 24/36
+  nominal_moving, randomised fall rate 0.58; survivors track well (fwd 0.29-0.34, back -0.25, left 0.18-0.20,
+  right -0.08..-0.12). Data: docs/results/data/walk_s2_run2/. Held-out walk_heldout_v2 NOT run.
+- INC-0080 (CPU analysis): falls come from the full-amplitude arm disturbance (0 falls at amplitude <= 0.5) and the
+  run destroyed the robustness of its warm start (amplitude 1, from rest, no pushes: v4a 0/48 -> 43.3M 33/48), while the
+  PPO objective ranks v4a highest (0.212 vs 0.035): PPO went downhill. Mechanism open (curriculum easy phase /
+  warm-start critic / speed incentive). Pushes make even v4a fall 52/64 in its own stock env: the task's norm.
+
+## S2 run 3 PROPOSAL (not run; needs the user's OK): test "the curriculum after a robust warm start caused the loss"
+- Same as run 2 minus the curriculum: w2, v4a warm start (surgery), full difficulty from step 0, Playground PPO config
+  unchanged, 50M steps max.
+- Pre-registered gate (docs/walk_policy_thresholds.yaml s2_run3_gate, committed before its code): at EVERY checkpoint
+  >= 5M: 32 x 20 s, fwd 0.3, from rest, no pushes, full arm generator; stop if fall rate > 0.10 (v4a: 0/24 in this
+  setup); from 25M also stop if mean forward speed < 0.20 m/s (v4a: 0.17). A stop at 5-10M = the drift happens without
+  the curriculum too -> next suspects: critic / learning rate, not more steps.

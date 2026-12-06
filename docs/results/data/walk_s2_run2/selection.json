@@ -1,0 +1,109 @@
+{
+ "set": "walk_dev.yaml (DEV, CPU MuJoCo, G1+ walk model)",
+ "limit": null,
+ "rows": [
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000021626880",
+   "rank_key": [
+    10,
+    7,
+    45.3659
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stop settle max nominal_moving",
+    "stop hold drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000027033600",
+   "rank_key": [
+    9,
+    20,
+    38.0872
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "direction correct nominal_moving",
+    "vx rms max nominal_moving",
+    "vy rms max nominal_moving",
+    "heading drift max nominal_moving",
+    "stand drift max nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000032440320",
+   "rank_key": [
+    6,
+    24,
+    18.0082
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "direction correct nominal_moving",
+    "heading drift max nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000037847040",
+   "rank_key": [
+    6,
+    24,
+    17.6053
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "direction correct nominal_moving",
+    "heading drift max nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  },
+  {
+   "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000043253760",
+   "rank_key": [
+    6,
+    24,
+    16.765
+   ],
+   "failed": [
+    "falls nominal_moving",
+    "fall rate randomised",
+    "heading drift max nominal_still",
+    "direction correct nominal_moving",
+    "leg clamp fraction nominal_moving",
+    "upper-body tracking rms max (moving)"
+   ]
+  }
+ ],
+ "best": {
+  "ckpt": "BOX:/root/runs/s2_w2_run2/s000/000043253760",
+  "rank_key": [
+   6,
+   24,
+   16.765
+  ],
+  "failed": [
+   "falls nominal_moving",
+   "fall rate randomised",
+   "heading drift max nominal_still",
+   "direction correct nominal_moving",
+   "leg clamp fraction nominal_moving",
+   "upper-body tracking rms max (moving)"
+  ]
+ }
+}

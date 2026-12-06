@@ -1,0 +1,9 @@
+{
+ "gpu": "?",
+ "spent_inr": 0.0,
+ "cap_left_inr": 1000.0,
+ "steps_per_s": 42477.03703703704,
+ "compile_s": 66.4,
+ "target_steps": 100000000.0,
+ "gpu_hours": 0.8390592137896826
+}

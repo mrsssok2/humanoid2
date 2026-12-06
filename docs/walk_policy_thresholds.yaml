@@ -112,3 +112,18 @@ s2_run2_early_stop:
   max_fall_rate: 0.5
   on_stop: "end training, export the gated checkpoint, write DONE (early_stop + gate result); the box still runs the
     DEV selection and packs + sha256s the results"
+
+# S2 RUN 3 GATE: committed 2026-12-06 BEFORE its code and the run (INC-0080). A REGRESSION guard checked at every
+# checkpoint: run 2 lost the robustness of its v4a warm start. Training guard only; DEV / held-out criteria unchanged.
+s2_run3_gate:
+  from_steps: 5000000         # checked at every checkpoint whose global step is >= this
+  episodes: 32
+  episode_s: 20.0
+  command: [0.3, 0.0, 0.0]
+  env: "as s2_run2_early_stop (G1PlusWalk, the run's variant, curriculum OFF, pushes off, observation noise off, the
+    env's own arm disturbance generator at full amplitude, from rest, deterministic policy), but 20 s episodes"
+  forward_speed: "as s2_run2_early_stop (mean over episodes of displacement along the start heading / time alive)"
+  max_fall_rate: 0.10         # stop if above at any checked checkpoint (v4a warm start: 0/24 here, CPU, 2026-12-06)
+  speed_from_steps: 25000000
+  min_forward_speed_mps: 0.20 # stop if below at any checkpoint >= speed_from_steps (v4a warm start: 0.17 here)
+  on_stop: "as s2_run2_early_stop: export the stopping checkpoint; the box still runs DEV selection, packs + sha256s"

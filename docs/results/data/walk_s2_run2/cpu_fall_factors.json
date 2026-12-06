@@ -1,0 +1,57 @@
+[
+ {
+  "policy": "v4a warm start (step 0) | G1+ reset-noise, NO push",
+  "n": 64,
+  "falls": 4,
+  "undiscounted_return": 11.609504699707031,
+  "ppo_objective_mean_Gt": 0.3969117999076843,
+  "mean_Gt_moving": 0.43596065044403076,
+  "mean_Gt_still": 0.21628957986831665,
+  "alive_steps": 966.890625,
+  "fall_t_median": 9.289999961853027
+ },
+ {
+  "policy": "v4a warm start (step 0) | G1+ rest, push",
+  "n": 64,
+  "falls": 36,
+  "undiscounted_return": 5.830255508422852,
+  "ppo_objective_mean_Gt": 0.25146573781967163,
+  "mean_Gt_moving": 0.3025556802749634,
+  "mean_Gt_still": 0.09197735786437988,
+  "alive_steps": 740.75,
+  "fall_t_median": 9.050000190734863
+ },
+ {
+  "policy": "run2 43.3M | G1+ reset-noise, NO push",
+  "n": 64,
+  "falls": 50,
+  "undiscounted_return": 3.5462841987609863,
+  "ppo_objective_mean_Gt": 0.26238730549812317,
+  "mean_Gt_moving": 0.33442845940589905,
+  "mean_Gt_still": -0.017383793368935585,
+  "alive_steps": 446.0,
+  "fall_t_median": 5.0
+ },
+ {
+  "policy": "run2 43.3M | G1+ rest, push",
+  "n": 64,
+  "falls": 56,
+  "undiscounted_return": 1.3751485347747803,
+  "ppo_objective_mean_Gt": 0.09569650143384933,
+  "mean_Gt_moving": 0.12188500910997391,
+  "mean_Gt_still": 0.02344839833676815,
+  "alive_steps": 386.625,
+  "fall_t_median": 4.509999752044678
+ },
+ {
+  "policy": "v4a | STOCK own v4a env (train cond)",
+  "n": 64,
+  "falls": 52,
+  "undiscounted_return": 15.762323379516602,
+  "ppo_objective_mean_Gt": 0.7798416614532471,
+  "mean_Gt_moving": 0.8162956237792969,
+  "mean_Gt_still": 0.6971640586853027,
+  "alive_steps": 640.375,
+  "fall_t_median": 9.710000038146973
+ }
+]
