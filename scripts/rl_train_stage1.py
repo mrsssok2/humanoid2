@@ -117,8 +117,8 @@ def main():
                     "(train/warmstart_g1plus.py)")
     ap.add_argument("--s2-gate", action="store_true", help="pre-registered early stop (docs/walk_policy_thresholds.yaml "
                     "s2_run2_early_stop): at the first checkpoint >= its at_steps, stop if not walking")
-    ap.add_argument("--s2-gate-profile", choices=["run2", "run3"], default="run2",
-                    help="run2 = s2_run2_early_stop (once at 40M); run3 = s2_run3_gate (every checkpoint >= 5M)")
+    ap.add_argument("--s2-gate-profile", choices=["run2", "run3", "run4"], default="run2",
+                    help="run2 = s2_run2_early_stop (once at 40M); run3 / run4 = s2_run3_gate / s2_run4_gate (every checkpoint >= 5M)")
     ap.add_argument("--s2-gate-at", type=parse_steps, default=None, help="DRY RUN ONLY (--cpu-tiny): gate step")
     ap.add_argument("--s2-gate-episodes", type=int, default=None, help="DRY RUN ONLY (--cpu-tiny)")
     ap.add_argument("--s2-gate-seconds", type=float, default=None, help="DRY RUN ONLY (--cpu-tiny)")
@@ -290,8 +290,9 @@ class S2Gate:
         import jax
         from humanoid_rl.train import s2_gate
         self.g, self.ckpt, self.done, self.session = s2_gate, ckpt, done, session
-        self.profile = a.s2_gate_profile
-        self.th = s2_gate.load_thresholds("s2_run3_gate" if self.profile == "run3" else "s2_run2_early_stop")
+        self.profile = "run3" if a.s2_gate_profile in ("run3", "run4") else "run2"   # run4 = run-3 rule, own numbers
+        self.th = s2_gate.load_thresholds({"run2": "s2_run2_early_stop", "run3": "s2_run3_gate",
+                                           "run4": "s2_run4_gate"}[a.s2_gate_profile])
         key = "from_steps" if self.profile == "run3" else "at_steps"
         self.at = a.s2_gate_at if a.s2_gate_at is not None else int(self.th[key])
         if self.profile == "run3" and a.s2_gate_at is not None:       # dry run: scale the speed check with the start
