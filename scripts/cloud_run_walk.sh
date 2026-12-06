@@ -18,7 +18,7 @@
 # >= 8 CPU cores (selection runs in CPU MuJoCo), >= 40 GB disk, Ubuntu 22.04/24.04, internet. No secrets needed.
 set -uo pipefail
 T_START=$(date +%s)
-VARIANT=w2 INIT_FROM="" INIT_TAR="" INIT_SHA="" TAG="" CURRIC=0 GATE=0 DRY=0 PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
+VARIANT=w2 INIT_FROM="" INIT_TAR="" INIT_SHA="" TAG="" CURRIC=0 GATE=0 GATE_PROFILE=run2 DRY=0 PRICE="" CURRENCY=USD USD_INR=85 SPENT_INR="" APPROVED_INR=300 CAP_INR=1000 TARGET=200e6 NENV=8192 YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --price-per-h) PRICE=$2; shift 2 ;;
@@ -35,6 +35,7 @@ while [ $# -gt 0 ]; do
     --tag) TAG=$2; shift 2 ;;
     --curriculum) CURRIC=1; shift ;;
     --s2-gate) GATE=1; shift ;;
+    --s2-gate-profile) GATE=1; GATE_PROFILE=$2; shift 2 ;;
     --dry-run-cpu) DRY=1; shift ;;
     --yes) YES=1; shift ;;
     *) echo "unknown argument $1"; exit 2 ;;
@@ -84,7 +85,7 @@ if [ -n "$INIT_TAR" ]; then
   EXTRA+=(--init-from "$INIT_FROM" --init-surgery stock-to-g1plus)
 elif [ -n "$INIT_FROM" ]; then EXTRA+=(--init-from "$INIT_FROM"); fi
 [ "$CURRIC" = 1 ] && EXTRA+=(--curriculum)
-[ "$GATE" = 1 ] && EXTRA+=(--s2-gate)
+[ "$GATE" = 1 ] && EXTRA+=(--s2-gate --s2-gate-profile "$GATE_PROFILE")
 SIZE=(--timesteps "${TARGET%.*}" --num-envs "$NENV" --num-evals 20)
 SPEED_SIZE=(--smoke --timesteps 3000000 --num-envs "$NENV")
 SEL=(--last 5)

@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 
 
-def load_thresholds(path: Path | None = None) -> dict:
+def load_thresholds(key: str = "s2_run2_early_stop", path: Path | None = None) -> dict:
     import yaml
-    return yaml.safe_load(Path(path or ROOT / "docs/walk_policy_thresholds.yaml").read_text())["s2_run2_early_stop"]
+    return yaml.safe_load(Path(path or ROOT / "docs/walk_policy_thresholds.yaml").read_text())[key]
 
 
 def due(global_step: int, at_steps: int, done: bool) -> bool:
@@ -30,6 +30,25 @@ def decide(speeds, falls, th: dict, episodes: int | None = None) -> dict:
                           ("fall rate > %.2f" % th["max_fall_rate"], fally)) if b]
     return {"stop": bool(slow or fally), "why": why, "mean_forward_speed_mps": mean_v, "fall_rate": fall_rate,
             "episodes": n}
+
+
+def due_run3(global_step: int, th: dict) -> bool:
+    """Run-3 regression gate (s2_run3_gate): every checkpoint >= from_steps."""
+    return global_step >= th["from_steps"]
+
+
+def decide_run3(speeds, falls, th: dict, global_step: int, episodes: int | None = None) -> dict:
+    n = int(episodes if episodes is not None else th["episodes"])
+    speeds, falls = [float(s) for s in speeds], [bool(f) for f in falls]
+    if len(speeds) != n or len(falls) != n:
+        raise ValueError(f"the gate needs {n} episodes, got {len(speeds)} / {len(falls)}")
+    mean_v, fall_rate = math.fsum(speeds) / n, sum(falls) / n
+    why = []
+    if fall_rate > th["max_fall_rate"]:
+        why.append("fall rate > %.2f" % th["max_fall_rate"])
+    if global_step >= th["speed_from_steps"] and mean_v < th["min_forward_speed_mps"]:
+        why.append("mean forward speed < %.2f m/s" % th["min_forward_speed_mps"])
+    return {"stop": bool(why), "why": why, "mean_forward_speed_mps": mean_v, "fall_rate": fall_rate, "episodes": n}
 
 
 def make_runner(variant: str, th: dict, episodes: int | None = None, episode_s: float | None = None):

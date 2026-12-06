@@ -117,6 +117,8 @@ def main():
                     "(train/warmstart_g1plus.py)")
     ap.add_argument("--s2-gate", action="store_true", help="pre-registered early stop (docs/walk_policy_thresholds.yaml "
                     "s2_run2_early_stop): at the first checkpoint >= its at_steps, stop if not walking")
+    ap.add_argument("--s2-gate-profile", choices=["run2", "run3"], default="run2",
+                    help="run2 = s2_run2_early_stop (once at 40M); run3 = s2_run3_gate (every checkpoint >= 5M)")
     ap.add_argument("--s2-gate-at", type=parse_steps, default=None, help="DRY RUN ONLY (--cpu-tiny): gate step")
     ap.add_argument("--s2-gate-episodes", type=int, default=None, help="DRY RUN ONLY (--cpu-tiny)")
     ap.add_argument("--s2-gate-seconds", type=float, default=None, help="DRY RUN ONLY (--cpu-tiny)")
@@ -288,27 +290,45 @@ class S2Gate:
         import jax
         from humanoid_rl.train import s2_gate
         self.g, self.ckpt, self.done, self.session = s2_gate, ckpt, done, session
-        self.th = s2_gate.load_thresholds()
-        self.at = a.s2_gate_at if a.s2_gate_at is not None else int(self.th["at_steps"])
+        self.profile = a.s2_gate_profile
+        self.th = s2_gate.load_thresholds("s2_run3_gate" if self.profile == "run3" else "s2_run2_early_stop")
+        key = "from_steps" if self.profile == "run3" else "at_steps"
+        self.at = a.s2_gate_at if a.s2_gate_at is not None else int(self.th[key])
+        if self.profile == "run3" and a.s2_gate_at is not None:       # dry run: scale the speed check with the start
+            self.th = {**self.th, "from_steps": self.at, "speed_from_steps": self.at}
         self.runner, self.n = s2_gate.make_runner(a.variant, self.th, a.s2_gate_episodes, a.s2_gate_seconds)
         self.key = jax.random.PRNGKey(20261206)
         self.file = ckpt / "s2_gate.json"
         self.result = json.loads(self.file.read_text()) if self.file.exists() else None
+        self.hist = self.result.get("history", []) if (self.result and self.profile == "run3") else []
         self.stopped = False
         self.pending = False
 
     def run(self, step, make_policy, params):
         g = int(step) + self.done
-        if int(step) == 0 or not self.g.due(g, self.at, self.result is not None):
+        if int(step) == 0:
+            return
+        if self.profile == "run3":
+            if not self.g.due_run3(g, self.th) or any(h["step"] == g for h in self.hist):
+                return
+        elif not self.g.due(g, self.at, self.result is not None):
             return
         import numpy as np
         t0 = time.time()
         speeds, falls = (np.asarray(x) for x in self.runner(make_policy, params, self.key))
-        r = self.g.decide(speeds.tolist(), falls.tolist(), self.th, self.n)
+        if self.profile == "run3":
+            r = self.g.decide_run3(speeds.tolist(), falls.tolist(), self.th, g, self.n)
+        else:
+            r = self.g.decide(speeds.tolist(), falls.tolist(), self.th, self.n)
         self.result = {"step": g, "checkpoint": str(self.session / f"{int(step):012d}"), "at_steps": self.at,
                        **r, "speeds": [round(float(v), 4) for v in speeds], "falls": [bool(f) for f in falls],
-                       "gate_s": round(time.time() - t0, 1), "dry_run_overrides": self.at != self.th["at_steps"]
+                       "gate_s": round(time.time() - t0, 1), "profile": self.profile,
+                       "dry_run_overrides": self.at != self.th.get("at_steps", self.th.get("from_steps"))
                        or self.n != self.th["episodes"]}
+        if self.profile == "run3":
+            self.hist.append({k: self.result[k] for k in ("step", "checkpoint", "stop", "why", "mean_forward_speed_mps",
+                                                           "fall_rate")})
+            self.result["history"] = self.hist
         self.file.write_text(json.dumps(self.result, indent=1))
         print(json.dumps({"s2_gate": {k: self.result[k] for k in ("step", "stop", "why", "mean_forward_speed_mps",
                                                                      "fall_rate")}}))
